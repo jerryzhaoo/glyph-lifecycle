@@ -1,0 +1,128 @@
+<nav-header title="字生字灭" />
+<view class="page">
+  <!-- 统一快捷输入栏：p-3, mb-2 头行 -->
+  <view class="card box-sm">
+    <view class="row-between mb8">
+      <view class="row gap5">
+        <image class="ico" src="{{ic.red.sparkles}}" />
+        <text class="t11 c-body" style="font-weight:500">输入姓氏或姓名 · 开启诗典起名与艺术签</text>
+      </view>
+      <text class="quick-pill">双擎智能推演</text>
+    </view>
+    <view class="row gap8">
+      <view class="search-wrap flex1">
+        <image class="ico search-ico" src="{{ic.mute.search}}" />
+        <input class="quick-input" value="{{sigNameInput}}" maxlength="4" placeholder="输入姓氏或姓名" placeholder-class="ph" bindinput="onNameInput" />
+      </view>
+      <view class="btn-red quick-btn" bindtap="onQuickGenerate">立即生成</view>
+    </view>
+  </view>
+
+  <!-- 双入口：grid-cols-2 gap-2.5, p-3.5 -->
+  <view class="grid2 mb14">
+    <view class="portal light" bindtap="goNaming">
+      <view class="p-icon red-icon"><image class="ico-lg" src="{{ic.red.bookOpen}}" /></view>
+      <view class="row gap5"><text class="serif-cn bold t16 c-ink">诗典起名</text><image class="ico-sm" src="{{ic.red.chevronRight}}" /></view>
+      <text class="p-sub">生辰八字 · 期望性格</text>
+      <view class="p-tag red-bg">单双字 / 典籍 / 英文名</view>
+      <text class="watermark serif-cn">名</text>
+    </view>
+    <view class="portal dark" bindtap="goSignature">
+      <view class="p-icon gold-icon"><image class="ico-lg" src="{{ic.goldlt.feather}}" /></view>
+      <view class="row gap5"><text class="serif-cn bold t16 c-cream">艺术签定制</text><image class="ico-sm" src="{{ic.goldlt.chevronRight}}" /></view>
+      <text class="p-sub">8大流派 · 逐笔慢放</text>
+      <view class="p-tag gold-bg">宣纸朱印 · 大师手写</view>
+      <text class="watermark dark-wm brush-xing">签</text>
+    </view>
+  </view>
+
+  <!-- 次级入口：p-3, gap-2.5 -->
+  <view class="grid2 mb14">
+    <view class="card sub" bindtap="goScore">
+      <view class="s-icon green"><image class="ico-lg" src="{{ic.green.scale}}" /></view>
+      <view class="min0">
+        <view class="row gap5"><text class="serif-cn bold t12 c-ink">姓名综合打分</text><image class="ico-sm" src="{{ic.mute.chevronRight}}" /></view>
+        <text class="s-sub">结合生日八字测名详批</text>
+      </view>
+    </view>
+    <view class="card sub" bindtap="goEn">
+      <view class="s-icon gold"><image class="ico-lg" src="{{ic.gold.globe}}" /></view>
+      <view class="min0">
+        <view class="row gap5"><text class="serif-cn bold t12 c-ink">中文名取英文名</text><image class="ico-sm" src="{{ic.mute.chevronRight}}" /></view>
+        <text class="s-sub">谐音共鸣 · 意境同源</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 名家笔意展台：p-3.5 -->
+  <view class="card box">
+    <view class="row-between mb10">
+      <view>
+        <text class="showcase-tag">名家笔意展台</text>
+        <view class="serif-cn bold t14 c-ink">「{{sigNameInput || '林疏影'}}」的专属艺术签台</view>
+      </view>
+      <view class="row gap5 link" bindtap="goSignature"><text>进入工坊精调</text><image class="ico-sm" src="{{ic.red.chevronRight}}" /></view>
+    </view>
+    <sig-canvas
+      name="{{sigNameInput}}" style-id="{{styleId}}" paper-id="{{paperId}}"
+      ink-color="{{ink}}" stroke-thickness="{{thickness}}"
+      show-seal="{{showSeal}}" seal-style="{{sealStyle}}" compact
+      is-locked="{{!sigUnlocked}}" has-clicked-generate="{{sigClicked}}"
+      replay-key="{{replayKey}}" hide="{{adOpen || detailItem}}" bind:unlock="onSigUnlock" />
+    <view class="style-pills">
+      <view wx:for="{{styles}}" wx:key="id" class="style-chip {{styleId === item.id ? 'on' : ''}}" bindtap="pickStyle" data-id="{{item.id}}">{{item.name}}</view>
+    </view>
+  </view>
+
+  <!-- 今日吉字（按当日真实干支喜用推演） -->
+  <view class="card box">
+    <view class="row-between mb8">
+      <view class="daily-tag"><image class="ico-sm" src="{{ic.green.sun}}" /><text>今日吉字 · {{daily.solarTerm}}</text></view>
+      <text class="t11 c-mute">五行：{{daily.wuxing}}</text>
+    </view>
+    <view class="row gap10">
+      <view class="mizi-grid daily-grid">
+        <text class="serif-cn bold daily-char">{{daily.char}}</text>
+        <text class="daily-py">{{daily.pinyin}}</text>
+      </view>
+      <view class="min0 flex1">
+        <text class="serif-cn t12 c-ink" style="font-weight:600">「{{daily.quote || '字书通释'}}」</text>
+        <text class="daily-src">—— {{daily.source}}</text>
+        <text class="daily-mean">{{daily.meaning}}</text>
+        <text class="daily-basis">{{dailyBasis}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 高分美名榜 -->
+  <view class="row-between sec-head">
+    <view class="row gap5"><image class="ico" src="{{ic.red.flame}}" /><text class="serif-cn bold t14 c-ink">国风高分美名榜（姓氏：{{surname}}）</text></view>
+    <text class="t11 c-body" bindtap="goNaming">查看全部典籍吉名 ›</text>
+  </view>
+  <view wx:for="{{topNames}}" wx:key="id" class="card box-sm rank-item" bindtap="onNameTap" data-id="{{item.id}}">
+    <view class="row-between">
+      <view class="row rank-left">
+        <view class="name-box">
+          <text class="py">{{surnamePinyin}} {{namingUnlocked ? item.pyFull : '***'}}</text>
+          <text class="full serif-cn">{{surname}}{{namingUnlocked ? item.givenName : (item.chars.length === 1 ? ' ●' : ' ● ●')}}</text>
+        </view>
+        <view class="min0">
+          <view class="tags"><text class="tag-red">{{item.sourceType}}</text><text class="tag-gray">五行：{{item.wxStr}}</text></view>
+          <text class="name-quote serif-cn">{{namingUnlocked ? '「' + item.quote + '」' : '出自' + item.sourceTitle + ' · 点击揭晓全名'}}</text>
+        </view>
+      </view>
+      <view class="col-end rank-right">
+        <text class="score-num">{{item.score}}分</text>
+        <view class="mini-rank-btn" catchtap="onNameAction" data-id="{{item.id}}"><image class="ico-sm" src="{{namingUnlocked ? ic.red.feather : ic.red.sparkles}}" />{{namingUnlocked ? '试签' : '揭晓详情'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view style="height: 20rpx;"></view>
+
+  <name-detail item="{{detailItem}}" surname="{{surname}}" is-saved="{{detailSaved}}"
+    bind:close="closeDetail" bind:togglesave="toggleSaveDetail" bind:jumpsig="jumpSig" />
+  <ad-modal is-open="{{adOpen}}" scene="{{adScene}}" target-text="{{adText}}"
+    bind:close="adClose" bind:rewardsuccess="adReward" bind:activatevip="adVip" />
+  <view wx:if="{{toast}}" class="toast"><image class="ico-sm" src="{{ic.goldlt.sparkles}}" />{{toast}}</view>
+</view>

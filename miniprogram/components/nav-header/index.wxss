@@ -1,0 +1,9 @@
+/* 固定顶部，不参与页面滚动；高度由 JS 按状态栏 + 88rpx 计算 */
+.nav {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 500;
+  box-sizing: border-box; background: #F8F5EE;
+  border-bottom: 1rpx solid rgba(184,134,63,.15);
+}
+.nav-inner { height: 88rpx; padding: 0 32rpx; display: flex; align-items: center; gap: 16rpx; }
+.seal { width: 40rpx; height: 40rpx; border-radius: 8rpx; background: #C83C23; color: #FAF6EE; font-size: 22rpx; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2rpx 6rpx rgba(28,25,23,.08); }
+.title { font-size: 32rpx; font-weight: 700; color: #1C1917; letter-spacing: 2rpx; line-height: 1.2; }

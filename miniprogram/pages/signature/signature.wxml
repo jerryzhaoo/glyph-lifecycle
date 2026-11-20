@@ -1,0 +1,120 @@
+<nav-header title="字生字灭 · 艺术签" />
+<view class="page">
+  <!-- 1. 姓名输入 + VIP 私教 -->
+  <view class="card box">
+    <view class="row-between mb10">
+      <view class="row gap5"><image class="ico" src="{{ic.red.wand}}" /><text class="t12 bold c-ink">输入姓名 · 定制8大流派名家手写艺术签</text></view>
+      <view wx:if="{{showTutorialDeck}}" class="vip-pill" bindtap="requestTutorial"><image class="ico-sm" src="{{ic.goldlt.crown}}" /><text>{{isVip ? '尊享VIP会员' : '尊享VIP私教'}}</text></view>
+    </view>
+    <view class="row gap8">
+      <input class="sig-input serif-cn bold" value="{{sigNameInput}}" maxlength="4" placeholder="请输入2-4字中文姓名" bindinput="onNameInput" />
+      <view class="btn-red sig-btn" bindtap="requestSignature"><image class="ico-sm" src="{{ic.cream.sparkles}}" />{{sigUnlocked ? '重新挥毫' : '生成艺术签'}}</view>
+    </view>
+    <view class="preset-row">
+      <text class="t10 c-mute preset-label">快捷试名：</text>
+      <view wx:for="{{presets}}" wx:key="*this" wx:for-index="idx" class="preset {{sigNameInput === item ? 'on' : ''}}" bindtap="pickPreset" data-name="{{item}}">
+        <text>{{item}}</text>
+        <image class="preset-lock" src="{{presetUnlocked[idx] ? ic.goldlt.lockOpen : ic.mute.lock}}" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 主画布 -->
+  <view class="canvas-wrap">
+    <sig-canvas id="sig" name="{{sigNameInput}}" style-id="{{styleId}}" paper-id="{{paperId}}"
+      ink-color="{{ink}}" stroke-thickness="{{thickness}}" show-seal="{{showSeal}}"
+      seal-style="{{sealStyle}}" replay-key="{{replayKey}}" is-locked="{{!sigUnlocked}}"
+      has-clicked-generate="{{sigClicked}}" tutorial-unlocked="{{tutorialUnlocked}}"
+      is-vip="{{isVip}}" show-tracing-guide="{{showTracing}}" hide="{{adOpen}}"
+      show-tutorial="{{showTutorialDeck}}"
+      bind:unlock="onSigUnlock" bind:tutorialunlock="requestTutorial" />
+  </view>
+
+  <!-- 3. VIP 运笔私教控制台（暂隐藏，showTutorialDeck 打开即恢复） -->
+  <view class="card box-sm deck" wx:if="{{showTutorialDeck && sigUnlocked}}">
+    <view class="row-between mb10">
+      <view class="row gap8"><text class="vip-badge">VIP 运笔私教</text><text class="serif-cn bold t12 c-ink">下笔顺序慢放 &amp; 逐笔临摹拆解</text></view>
+      <text wx:if="{{tutorialUnlocked || isVip}}" class="status-tag green">{{isVip ? '尊享VIP已解锁' : '本名已解锁跟练'}}</text>
+      <text wx:else class="status-tag red" bindtap="requestTutorial">开启跟练模式</text>
+    </view>
+    <view class="row deck-row">
+      <view class="deck-btn play" bindtap="togglePlay"><image class="ico-sm" src="{{playing ? ic.cream.pause : ic.cream.play}}" />{{playing ? '暂停' : '播放笔顺'}}</view>
+      <view class="deck-btn" bindtap="stepBack">上笔</view>
+      <view class="deck-slider-wrap">
+        <view class="row-between slider-labels"><text>{{scrubLabel}}</text><text class="pct">{{pct}}%</text></view>
+        <slider min="0" max="1000" value="{{sliderVal}}" activeColor="#C83C23" backgroundColor="#EFEAD8" block-size="16" bindchanging="onScrub" bindchange="onScrub" />
+      </view>
+      <view class="deck-btn" bindtap="stepForward">下笔</view>
+      <view class="deck-btn icon" bindtap="backMaster"><image class="ico-sm" src="{{ic.body.refresh}}" /></view>
+    </view>
+    <view class="row-between speed-row divider">
+      <view class="row wrap">
+        <text class="t10 c-mute" style="margin-right:8rpx">教学倍速：</text>
+        <text wx:for="{{speeds}}" wx:key="v" class="speed-chip {{speed === item.v && teaching ? 'on' : ''}}" bindtap="pickSpeed" data-v="{{item.v}}">{{item.label}}</text>
+      </view>
+      <text class="speed-chip {{showTracing && teaching ? 'red' : ''}}" bindtap="toggleTracing">{{showTracing ? '描红字帖' : '隐藏字帖'}}</text>
+    </view>
+  </view>
+
+  <!-- 4. 八大流派网格 -->
+  <view class="card box">
+    <view class="row gap5 mb10">
+      <image class="ico" src="{{ic.gold.feather}}" />
+      <text class="section-title">选择艺术签流派（8大名家手写风骨）</text>
+    </view>
+    <view class="grid2">
+      <view wx:for="{{styles}}" wx:key="id" class="style-card {{styleId === item.id ? 'on' : ''}}" bindtap="pickStyle" data-id="{{item.id}}">
+        <view class="row-between">
+          <text class="t12 serif-cn bold">{{item.name}}</text>
+          <text class="style-tag {{styleId === item.id ? 'on' : ''}}">{{item.tag}}</text>
+        </view>
+        <text class="t10 ellipsis style-sub">{{item.subtitle}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 5. 装裱笺纸 / 墨色 / 朱印 / 笔锋 -->
+  <view class="card box">
+    <view class="row gap5 mb8"><image class="ico" src="{{ic.red.palette}}" /><text class="t12 bold c-ink">装裱笺纸与墨色浓淡</text></view>
+    <view class="paper-grid">
+      <view wx:for="{{papers}}" wx:key="id" class="paper {{paperId === item.id ? 'on' : ''}}" style="background:{{item.bgHex}}" bindtap="pickPaper" data-id="{{item.id}}">
+        <text class="t11 serif-cn bold" style="color:{{item.id === 'xuanhei' ? '#F3E7D3' : '#1C1917'}}">{{item.name}}</text>
+      </view>
+    </view>
+
+    <view class="ink-seal divider">
+      <view class="ink-col">
+        <text class="ink-label">传统墨色</text>
+        <view class="ink-options">
+          <view wx:for="{{inks}}" wx:key="id" class="ink-opt {{ink === item.id ? 'on' : ''}} {{index === inks.length - 1 ? 'last' : ''}}" bindtap="pickInk" data-id="{{item.id}}">
+            <view class="dot" style="background:{{item.dot}}"></view><text>{{item.label}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="ink-col ink-col-seal">
+        <text class="ink-label">朱砂私印落款</text>
+        <view class="ink-options">
+          <view class="ink-opt {{showSeal ? 'on' : ''}} {{showSeal ? '' : 'last'}}" bindtap="toggleSeal2"><image class="ico-sm" src="{{showSeal ? ic.red.stamp : ic.mute.stamp}}" /><text>{{showSeal ? '已钤印' : '无印章'}}</text></view>
+          <view wx:if="{{showSeal}}" class="ink-opt last" bindtap="setSeal" data-v="{{sealStyle === 'yin' ? 'yang' : 'yin'}}"><text>{{sealStyle === 'yin' ? '阴刻白文' : '阳刻朱文'}}</text></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="row thick-row divider">
+      <view class="row gap5 thick-lbl"><image class="ico-sm" src="{{ic.gold.sliders}}" /><text class="t11 c-body">笔锋粗细</text></view>
+      <slider class="flex1" min="1" max="5" value="{{thickness}}" activeColor="#C83C23" backgroundColor="#EFEAD8" block-size="16" bindchange="onThickness" />
+      <text class="t11 c-mute thick-val">{{thicknessLabels[thickness]}}</text>
+    </view>
+  </view>
+
+  <!-- 6. 收藏与导出 -->
+  <view class="row gap8 export-row">
+    <view class="export-white" bindtap="saveSignature"><image class="ico-lg" src="{{ic.gold.bookmark}}" />收入名册</view>
+    <view class="btn-red flex1 export-red" bindtap="downloadPoster"><image class="ico-lg" src="{{ic.cream.download}}" />保存无水印高清原图 (PNG)</view>
+  </view>
+
+  <canvas type="2d" id="poster" class="poster-canvas"></canvas>
+  <ad-modal is-open="{{adOpen}}" scene="{{adScene}}" target-text="{{adText}}"
+    bind:close="adClose" bind:rewardsuccess="adReward" bind:activatevip="adVip" />
+  <view wx:if="{{toast}}" class="toast"><image class="ico-sm" src="{{ic.goldlt.sparkles}}" />{{toast}}</view>
+</view>

@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "字生字灭 · 艺术签",
+  "usingComponents": {
+    "nav-header": "/components/nav-header/index",
+    "sig-canvas": "/components/sig-canvas/index",
+    "ad-modal": "/components/ad-modal/index"
+  }
+}

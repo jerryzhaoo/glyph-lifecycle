@@ -1,0 +1,68 @@
+.sig-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  /* 原画布 480rpx + 底部 64rpx 说明带；canvas 只占上半部，说明文字不会被原生笔画盖住 */
+  height: 544rpx;
+  /* 注意：这里不能设 overflow:hidden 或 border-radius，否则 canvas 2d 同层渲染失效、
+     退回原生图层后永远盖住页面 fixed 导航。圆角/背景/描边已移到 canvas 元素本身。 */
+}
+.sig-wrap.compact { height: 424rpx; }
+/* 衬底：绝对定位铺满整块（含底部 64rpx 状态条带），圆角在此节点上。
+   它是 canvas 的兄弟节点而非祖先，故不参与 canvas 同层渲染的降级判定。 */
+.sig-base {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  border-radius: 32rpx; box-sizing: border-box; z-index: 0;
+}
+.sig-canvas {
+  position: absolute; left: 0; top: 0; width: 100%; height: 480rpx; z-index: 1;
+  /* canvas 自身也给圆角：同层渲染时由它裁切墨迹，降级时还有衬底兜住 */
+  border-radius: 32rpx;
+  box-sizing: border-box;
+}
+.sig-wrap.compact .sig-canvas { height: 360rpx; }
+/* 锁定态：不画内容（JS 里直接跳过绘制），也不要在这里用 filter:blur——那会触发 canvas 降级为原生图层 */
+
+.rulers { position: absolute; left: 0; right: 0; top: 0; bottom: 64rpx; display: flex; justify-content: space-between; padding: 0 60rpx; opacity: 0.15; pointer-events: none; z-index: 2; }
+.rule { width: 1rpx; height: 100%; }
+.corner { position: absolute; width: 26rpx; height: 26rpx; opacity: 0.4; pointer-events: none; z-index: 2; }
+.corner.tl { top: 18rpx; left: 18rpx; border-top: 2rpx solid; border-left: 2rpx solid; }
+.corner.tr { top: 18rpx; right: 18rpx; border-top: 2rpx solid; border-right: 2rpx solid; }
+.corner.bl { bottom: 82rpx; left: 18rpx; border-bottom: 2rpx solid; border-left: 2rpx solid; }
+.corner.br { bottom: 82rpx; right: 18rpx; border-bottom: 2rpx solid; border-right: 2rpx solid; }
+
+.inscribe { position: absolute; top: 24rpx; left: 28rpx; display: flex; align-items: center; font-size: 20rpx; letter-spacing: 2rpx; opacity: 0.85; z-index: 5; }
+.inscribe .dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #C83C23; margin-right: 10rpx; }
+
+.topright { position: absolute; top: 20rpx; right: 24rpx; display: flex; align-items: center; gap: 10rpx; z-index: 5; }
+.badge-live { display: flex; align-items: center; background: rgba(28,25,23,.85); color: #FAF6EE; font-size: 20rpx; padding: 6rpx 16rpx; border-radius: 999rpx; }
+.pulse { width: 12rpx; height: 12rpx; border-radius: 50%; background: #C83C23; margin-right: 8rpx; }
+.btn-back { background: #C83C23; color: #fff; font-size: 20rpx; padding: 6rpx 16rpx; border-radius: 999rpx; }
+.btn-play { background: rgba(28,25,23,.85); color: #E5B869; font-size: 20rpx; padding: 8rpx 18rpx; border-radius: 999rpx; display: flex; align-items: center; }
+.crown { margin-left: 6rpx; font-size: 20rpx; }
+
+.seal { position: absolute; right: 36rpx; bottom: 94rpx; width: 88rpx; height: 88rpx; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; border: 4rpx solid #C83C23; box-shadow: 0 4rpx 16rpx rgba(200,60,35,.25); animation: sealIn .4s ease-out; z-index: 8; }
+.seal.yin { background: #C83C23; color: #FAF6EE; }
+.seal.yang { background: rgba(250,246,238,.92); color: #C83C23; }
+.seal.sm { width: 72rpx; height: 72rpx; }
+.seal-grid { display: grid; grid-template-columns: auto auto; gap: 2rpx 6rpx; font-size: 22rpx; font-weight: 700; line-height: 1; font-family: 'NotoSerifSC', 'Songti SC', serif; }
+@keyframes sealIn { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.locked-mask { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.25); }
+.locked-box { width: 82%; background: rgba(28,25,23,.92); border: 1rpx solid rgba(229,184,105,.45); border-radius: 32rpx; padding: 28rpx; color: #FAF6EE; text-align: center; }
+.locked-title { color: #E5B869; font-size: 24rpx; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10rpx; }
+.crown { width: 24rpx; height: 24rpx; }
+.locked-desc { display: block; color: #D6CFC7; font-size: 21rpx; margin: 14rpx 0 20rpx; line-height: 1.5; }
+.unlock-btn { padding: 16rpx 0; }
+
+/* 底部说明带：位于 canvas 矩形之外，原生画布不会覆盖 */
+.statusbar {
+  position: absolute; left: 24rpx; right: 24rpx; bottom: 10rpx;
+  height: 48rpx; box-sizing: border-box; padding: 0 14rpx;
+  border-radius: 8rpx; background: rgba(0,0,0,.05);
+  font-size: 18rpx; line-height: 1.3; color: #57534E;
+  font-family: 'NotoSerifSC', 'Songti SC', serif;
+  display: flex; align-items: center; overflow: hidden;
+}
+.statusbar text { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; }
+.sig-wrap.compact .statusbar text { -webkit-line-clamp: 1; white-space: nowrap; text-overflow: ellipsis; display: block; }

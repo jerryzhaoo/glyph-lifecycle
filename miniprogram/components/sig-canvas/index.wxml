@@ -1,0 +1,61 @@
+<view class="sig-wrap {{compact ? 'compact' : ''}}">
+  <!-- 衬底：canvas 的兄弟节点（非祖先），承载整块宣纸背景与圆角，不影响 canvas 同层渲染 -->
+  <view class="sig-base" style="background:{{paper.bgHex}};border:1rpx solid {{paper.borderHex}};"></view>
+  <!-- 竖尺列 -->
+  <view class="rulers">
+    <view class="rule" style="background:{{paper.textSubtle}}"></view>
+    <view class="rule" style="background:{{paper.textSubtle}}"></view>
+    <view class="rule" style="background:{{paper.textSubtle}}"></view>
+  </view>
+  <!-- 角标 -->
+  <view class="corner tl" style="border-color:{{paper.textSubtle}}"></view>
+  <view class="corner tr" style="border-color:{{paper.textSubtle}}"></view>
+  <view class="corner bl" style="border-color:{{paper.textSubtle}}"></view>
+  <view class="corner br" style="border-color:{{paper.textSubtle}}"></view>
+
+  <!-- 左上题字 -->
+  <view class="inscribe" style="color:{{paper.textSubtle}}">
+    <view class="dot"></view>
+    <text>字生字灭 · {{style.name}}{{viewMode === 'teaching' ? '（逐笔跟练）' : '（名家成品签）'}}</text>
+  </view>
+
+  <!-- 模式按钮 -->
+  <view class="topright" wx:if="{{!isLocked && showTutorial}}">
+    <view wx:if="{{viewMode === 'teaching'}}" class="badge-live">
+      <view class="pulse"></view>
+      <text>{{progress > 0.72 ? '收尾：' + flourish.name : '「' + curChar + '」第' + curStrokeNo + '笔'}}</text>
+    </view>
+    <view wx:if="{{viewMode === 'teaching'}}" class="btn-back" bindtap="backToMasterpiece">返回成品字</view>
+    <view wx:elif="{{!compact}}" class="btn-play" bindtap="tapPlayBtn">
+      <text>点击播放下笔顺序</text>
+      <image wx:if="{{!tutorialUnlocked && !isVip}}" class="crown" src="{{ic.goldlt.crown}}" />
+    </view>
+  </view>
+
+  <!-- 主画布：同层渲染要求外层不能 overflow:hidden，圆角/背景/描边直接放在 canvas 上 -->
+  <canvas wx:if="{{!hide}}" type="2d" id="sig" class="sig-canvas" style="background:{{paper.bgHex}};border:1rpx solid {{paper.borderHex}};"></canvas>
+
+  <!-- 朱砂印 -->
+  <view wx:if="{{showSeal && showSealNow}}" class="seal {{sealStyle === 'yin' ? 'yin' : 'yang'}} {{compact ? 'sm' : ''}}">
+    <view class="seal-grid">
+      <text>{{sealText[0] || '墨'}}</text><text>之</text>
+      <text>{{sealText[1] || '韵'}}</text><text>印</text>
+    </view>
+  </view>
+
+  <!-- 锁定蒙层 -->
+  <view wx:if="{{isLocked}}" class="locked-mask">
+    <view class="locked-box">
+      <view class="locked-title"><image class="ico-sm" src="{{ic.goldlt.lock}}" />{{hasClickedGenerate ? '「' + displayName + '」艺术签已推演完成' : '输入姓名后点击「挥毫生成」'}}</view>
+      <text class="locked-desc">{{hasClickedGenerate ? '笔墨装裱已就绪，点击下方按钮揭开宣纸封印' : '每一笔皆由书法引擎推演，点击下方按钮立即挥毫'}}</text>
+      <view class="btn-red unlock-btn" bindtap="onUnlock">{{hasClickedGenerate ? '立即揭晓「' + displayName + '」艺术签' : '立即挥毫生成艺术签'}}</view>
+    </view>
+  </view>
+
+  <!-- 底部状态条：占画布下方预留的空白带，canvas 不覆盖这一区域 -->
+  <view wx:if="{{!isLocked}}" class="statusbar">
+    <text wx:if="{{viewMode === 'masterpiece' || progress >= 0.995}}">{{style.subtitle}}：{{style.description}}</text>
+    <text wx:elif="{{progress > 0.72}}">收尾连笔：正在挥毫「{{flourish.name}}」</text>
+    <text wx:else>运笔跟练：正在写「{{curChar}}」第 {{curStrokeNo}} 笔 · 笔尖所到即墨迹所生</text>
+  </view>
+</view>

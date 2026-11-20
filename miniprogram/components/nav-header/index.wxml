@@ -1,0 +1,10 @@
+<view class="nav-root">
+  <view class="nav" style="height:{{navHeight}}px;padding-top:{{statusBarHeight}}px">
+    <view class="nav-inner">
+      <view class="seal serif-cn">字</view>
+      <text class="title serif-cn">{{title}}</text>
+    </view>
+  </view>
+  <!-- 同高占位：内容不会被固定导航遮住 -->
+  <view style="height:{{navHeight}}px"></view>
+</view>

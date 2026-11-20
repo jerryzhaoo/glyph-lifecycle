@@ -1,0 +1,122 @@
+@import url('https://fonts.googleapis.com/css2?family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&family=Zhi+Mang+Xing&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import 'tailwindcss';
+
+@layer base {
+  :root {
+    --bg-xuan: #F8F5EE;
+    --bg-card: #FFFCF7;
+    --bg-muted: #EFEAD8;
+    --ink-primary: #1C1917;
+    --ink-secondary: #57534E;
+    --ink-tertiary: #A8A29E;
+    --cinnabar: #C83C23;
+    --gold-leaf: #B8863B;
+    --celadon: #3D6B5E;
+  }
+
+  body {
+    background-color: #EDE7DA;
+    color: #1C1917;
+    font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-serif-cn {
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+}
+
+.font-brush-xing {
+  font-family: 'Zhi Mang Xing', 'Ma Shan Zheng', cursive;
+}
+
+.font-brush-kai {
+  font-family: 'Ma Shan Zheng', 'Noto Serif SC', cursive;
+}
+
+.font-brush-cao {
+  font-family: 'Long Cang', 'Zhi Mang Xing', cursive;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle handmade Xuan paper grain & background */
+.xuan-paper-bg {
+  background-color: #F8F5EE;
+  background-image:
+    radial-gradient(rgba(184, 134, 59, 0.05) 1px, transparent 0),
+    radial-gradient(rgba(28, 25, 23, 0.03) 1px, transparent 0);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+/* Mi-zi-ge (rice grid) calligraphy guide */
+.mizi-grid {
+  position: relative;
+  background-color: #FFFCF7;
+  border: 1.5px solid rgba(200, 60, 35, 0.32);
+}
+
+.mizi-grid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent 49.2%, rgba(200, 60, 35, 0.16) 49.5%, rgba(200, 60, 35, 0.16) 50.5%, transparent 50.8%),
+    linear-gradient(to bottom, transparent 49.2%, rgba(200, 60, 35, 0.16) 49.5%, rgba(200, 60, 35, 0.16) 50.5%, transparent 50.8%),
+    linear-gradient(45deg, transparent 49.3%, rgba(200, 60, 35, 0.1) 49.7%, rgba(200, 60, 35, 0.1) 50.3%, transparent 50.7%),
+    linear-gradient(-45deg, transparent 49.3%, rgba(200, 60, 35, 0.1) 49.7%, rgba(200, 60, 35, 0.1) 50.3%, transparent 50.7%);
+  pointer-events: none;
+}
+
+/* Gold foil shimmer border */
+.gold-hairline {
+  border: 1px solid rgba(184, 134, 59, 0.24);
+}
+
+/* Hide scrollbars inside phone viewport while preserving scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes strokeDraw {
+  0% {
+    stroke-dashoffset: 1800;
+    opacity: 0.2;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-stroke-draw {
+  stroke-dasharray: 1800;
+  animation: strokeDraw 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sealStamp {
+  0% {
+    transform: scale(1.65) rotate(-12deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.94) rotate(-4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-5deg);
+    opacity: 0.92;
+  }
+}
+
+.animate-seal {
+  animation: sealStamp 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+}

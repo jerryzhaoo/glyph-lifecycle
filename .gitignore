@@ -1,0 +1,42 @@
+node_modules/
+dist/
+build/
+.cache/
+.env*
+.vite/
+vite.config.*.timestamp-*
+*.tsbuildinfo
+*-debug.log*
+logs/
+*.log
+.claude-replay.*
+.tmp-*
+
+# Platform-managed agentplat state, not project source. In the
+# client-initiated single-repo workspace layout (make's `Path: "."` spec) the
+# repo root IS the workspace root, so these land inside this repo rather than
+# beside it.
+/.plugins/
+/.opencode-skills/
+
+# ---- 本项目补充 ----
+
+# 微信开发者工具的本地私有配置（libVersion、个人编译开关等，因机而异）
+project.private.config.json
+
+# Figma Make 的部署脚本与运行时产物（工具自动生成，非项目源码）
+.figma/make/
+/.figma/design-context/
+
+# AI 工具产生的运行缓存（.codebuddy/memory 开发记忆按需保留，见下）
+.codebuddy/cache/
+.codebuddy/*.log
+
+# 构建/调试临时产物
+*.sb2
+miniprogram_npm/
+.DS_Store
+Thumbs.db
+
+# 临时校验脚本（开发期一次性用，不入库）
+miniprogram/utils/_*.cjs

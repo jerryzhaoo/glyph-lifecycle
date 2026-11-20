@@ -1,0 +1,69 @@
+<view wx:if="{{item}}" class="mask" catchtap="onClose" catchtouchmove="noop">
+  <view class="sheet" catchtap="noop">
+    <view class="head">
+      <view class="head-left">
+        <text class="src">名帖详批 · {{item.sourceType}}</text>
+        <text class="score">综合雅评 <text class="bold">{{item.score}}</text> 分</text>
+      </view>
+      <view class="close" bindtap="onClose">✕</view>
+    </view>
+
+    <scroll-view scroll-y class="content">
+      <!-- 米字格拆解 -->
+      <view class="card sec">
+        <view class="sec-head">
+          <image class="ico-sm" src="{{ic.red.sparkles}}" /><text>米字格字形与音律拆解</text>
+          <text class="tone">{{toneShort}}</text>
+        </view>
+        <view class="char-row">
+          <view class="char-col">
+            <text class="py">{{surnamePinyin}}</text>
+            <view class="mizi-grid box"><text class="big serif-cn">{{surname}}</text></view>
+            <text class="tag">姓氏本源</text>
+          </view>
+          <view class="char-col" wx:for="{{item.chars}}" wx:key="char" wx:for-item="ch">
+            <text class="py">{{ch.pinyin}}</text>
+            <view class="mizi-grid box"><text class="big serif-cn">{{ch.char}}</text></view>
+            <text class="tag wx-tag" style="background:{{wuxingMap[ch.wuxing].bg}};color:{{wuxingMap[ch.wuxing].text}};border:1rpx solid {{wuxingMap[ch.wuxing].border}}">五行属{{ch.wuxing}} · {{ch.strokes}}画</text>
+          </view>
+        </view>
+        <view class="meanings">
+          <view class="meaning-row" wx:for="{{item.chars}}" wx:key="char" wx:for-item="ch">
+            <text class="mc serif-cn">{{ch.char}}</text>
+            <text class="mt"><text class="bold">字义训诂：</text>{{ch.meaning}}。</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 典籍出处 -->
+      <view class="card sec">
+        <view class="sec-head"><image class="ico-sm" src="{{ic.red.bookOpen}}" /><text>典籍出处与名家批注</text></view>
+        <view class="quote-box">
+          <text class="quote serif-cn">「{{item.quote}}」</text>
+          <text class="quote-src">—— {{item.sourceTitle}}</text>
+        </view>
+        <text class="commentary">{{item.commentary}}</text>
+        <view class="dupe"><text>全国重名率预估：{{item.duplicateRate}}{{item.dupIsEstimate ? '（估算）' : ''}}</text><text class="ok">字形匀称易签写</text></view>
+      </view>
+
+      <!-- 五维评测 -->
+      <view class="card sec">
+        <view class="sec-head">
+          <text>五维国学美名评测</text>
+          <text class="gold">{{item.tonePattern}}</text>
+        </view>
+        <view class="radar-row" wx:for="{{radarMetrics}}" wx:key="label">
+          <text class="rl">{{item.label}}</text>
+          <view class="bar-bg"><view class="bar" style="width:{{item.value}}%"></view></view>
+          <text class="rv">{{item.value}}</text>
+        </view>
+      </view>
+      <view style="height: 30rpx;"></view>
+    </scroll-view>
+
+    <view class="foot">
+      <view class="save {{isSaved ? 'saved' : ''}}" bindtap="onToggleSave"><image class="ico-sm" src="{{ic.red.heart}}" />{{isSaved ? '已收入名册' : '收入名册'}}</view>
+      <view class="go-sig" bindtap="onJumpSignature"><image class="ico-sm" src="{{ic.cream.feather}}" />为「{{fullName}}」定制一笔艺术签</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,246 @@
+<nav-header title="字生字灭 · 起名" />
+<view class="page">
+  <!-- 三合一子模式切换：吸顶，不随页面滚动 -->
+  <view class="mode-bar" style="top:{{navHeight}}px">
+    <view class="mode {{subMode === 'cn_naming' ? 'on' : ''}}" bindtap="setMode" data-mode="cn_naming">
+      <image class="ico" src="{{subMode === 'cn_naming' ? ic.goldlt.bookOpen : ic.body.bookOpen}}" /><text>诗典起名</text>
+    </view>
+    <view class="mode {{subMode === 'name_score' ? 'on' : ''}}" bindtap="setMode" data-mode="name_score">
+      <image class="ico" src="{{subMode === 'name_score' ? ic.goldlt.scale : ic.body.scale}}" /><text>姓名打分</text>
+    </view>
+    <view class="mode {{subMode === 'en_naming' ? 'on' : ''}}" bindtap="setMode" data-mode="en_naming">
+      <image class="ico" src="{{subMode === 'en_naming' ? ic.goldlt.globe : ic.body.globe}}" /><text>取英文名</text>
+    </view>
+  </view>
+
+  <!-- ==================== 诗典起名 ==================== -->
+  <block wx:if="{{subMode === 'cn_naming'}}">
+    <view class="card box">
+      <!-- 第一步 -->
+      <view class="row-between mb8">
+        <view class="row gap5"><image class="ico" src="{{ic.red.userCheck}}" /><text class="t12 bold c-ink">第一步：设定姓氏与性别倾向</text></view>
+        <text class="meta-pill">古籍八字推演</text>
+      </view>
+      <view class="row gap8">
+        <view class="surname-box row">
+          <text class="t11 c-mute">姓氏</text>
+          <input class="surname-input serif-cn bold" value="{{surname}}" maxlength="2" bindinput="onSurnameInput" />
+        </view>
+        <view class="segment seg3 flex1">
+          <view class="seg {{gender === 'all' ? 'on-red' : ''}}" bindtap="setGender" data-v="all">皆宜</view>
+          <view class="seg {{gender === 'girl' ? 'on-red' : ''}}" bindtap="setGender" data-v="girl">女宝雅名</view>
+          <view class="seg {{gender === 'boy' ? 'on-red' : ''}}" bindtap="setGender" data-v="boy">男宝朗名</view>
+        </view>
+      </view>
+      <view class="quick-row">
+        <text class="t10 c-mute quick-lbl">百家常见姓：</text>
+        <view wx:for="{{quickSurnames}}" wx:key="*this" class="quick-surname {{surname === item ? 'on' : ''}}" bindtap="pickQuickSurname" data-s="{{item}}">{{item}}</view>
+      </view>
+      <view class="row length-row divider">
+        <text class="t12 c-body" style="font-weight:500;flex-shrink:0">名字字数</text>
+        <view class="segment seg3 flex1">
+          <view class="seg {{lenFilter === 'all' ? 'on-dark' : ''}}" bindtap="setLen" data-v="all">字数不限</view>
+          <view class="seg {{lenFilter == 1 ? 'on-dark' : ''}}" bindtap="setLen" data-v="1">单字名 ({{surname}}X)</view>
+          <view class="seg {{lenFilter == 2 ? 'on-dark' : ''}}" bindtap="setLen" data-v="2">双字名 ({{surname}}XX)</view>
+        </view>
+      </view>
+
+      <!-- 第二步 -->
+      <view class="divider sec-block">
+        <view class="row-between">
+          <view class="row gap5"><image class="ico" src="{{ic.red.calendar}}" /><text class="t12 bold c-ink">第二步：出生日期与时辰（推算八字喜用）</text></view>
+          <text class="t10 c-green" style="font-weight:500">喜用神：{{favorableText}}</text>
+        </view>
+        <view class="grid2 pickers">
+          <picker mode="date" value="{{birthDate}}" bindchange="onDateChange"><view class="picker-box">{{birthDate}}</view></picker>
+          <picker range="{{shichenLabels}}" value="{{shichenIdx}}" bindchange="onShichenChange"><view class="picker-box ellipsis">{{shichenLabels[shichenIdx]}}</view></picker>
+        </view>
+        <view class="bazi-pill"><text><text class="serif-cn bold c-ink">生辰八字：</text>{{bazi.ganzhiYear}} · {{bazi.ganzhiMonth}} · {{bazi.ganzhiDay}} · {{bazi.shichenLabel}}（宜补 <text class="c-red bold">{{favorableText}}</text>）</text></view>
+        <view class="row gap5 wuxing-row">
+          <view wx:for="{{wuxings}}" wx:key="*this" class="wx-chip {{wuxingFilter === item ? 'on' : ''}}" bindtap="setWuxing" data-v="{{item}}">{{item === '不限' ? '五行不限' : '喜' + item}}</view>
+        </view>
+      </view>
+
+      <!-- 第三步 -->
+      <view class="divider sec-block">
+        <view class="row-between">
+          <view class="row gap5"><image class="ico" src="{{ic.gold.sparkles}}" /><text class="t12 bold c-ink">第三步：期望性格与气质标签（可多选）</text></view>
+          <text class="t10 c-mute">已选 {{selectedTraits.length}} 项</text>
+        </view>
+        <view class="trait-grid">
+          <view wx:for="{{traits}}" wx:key="tag" class="trait-chip {{selectedMap[item.tag] ? 'on' : ''}}" bindtap="toggleTrait" data-t="{{item.tag}}">{{item.tag}}</view>
+        </view>
+      </view>
+
+      <!-- 典籍 / 意境 -->
+      <view class="divider sec-block">
+        <text class="t12 c-body" style="font-weight:500;display:block;margin-bottom:12rpx">国学典籍出处</text>
+        <view class="chip-scroll">
+          <view wx:for="{{sources}}" wx:key="*this" class="src-chip {{sourceFilter === item ? 'on' : ''}}" bindtap="setSource" data-v="{{item}}">{{item}}</view>
+        </view>
+        <view class="chip-scroll vibe-scroll">
+          <view class="vibe-chip {{selectedVibe === 'all' ? 'on' : ''}}" bindtap="setVibe" data-v="all">全部意境</view>
+          <view wx:for="{{vibes}}" wx:key="*this" class="vibe-chip {{selectedVibe === item ? 'on' : ''}}" bindtap="setVibe" data-v="{{item}}">#{{item}}</view>
+        </view>
+      </view>
+
+      <view class="cta-block divider">
+        <view class="btn-red gen-btn" bindtap="requestNaming">{{namingUnlocked ? '重新推演' : '立即推演'}}「{{surname}}」氏诗典吉名</view>
+      </view>
+    </view>
+
+    <!-- 结果 -->
+    <view class="row-between sec-head">
+      <text class="t12 c-body">已推演 <text class="c-red bold">{{filteredNames.length}}</text> 组诗典吉名</text>
+      <view class="row gap5" bindtap="resetFilters"><image class="ico-sm" src="{{ic.gold.refresh}}" /><text class="t11 c-gold">重置筛选</text></view>
+    </view>
+
+    <view class="name-results">
+    <view wx:for="{{filteredNames}}" wx:key="id" class="card box-lg result-card" bindtap="onNameTap" data-index="{{index}}">
+      <view class="row-top">
+        <view class="row gap5">
+          <view class="mizi-grid mizi"><text class="t9 c-mute">{{surnamePinyin}}</text><text class="serif-cn bold t20 c-ink">{{surname}}</text></view>
+          <view wx:for="{{item.chars}}" wx:for-item="ch" wx:key="char" class="mizi-grid mizi">
+            <text class="t9 c-mute">{{namingUnlocked ? ch.pinyin : '***'}}</text>
+            <text class="serif-cn bold t20 c-ink {{namingUnlocked ? '' : 'blur'}}">{{ch.char}}</text>
+          </view>
+        </view>
+        <view class="col-end">
+          <view class="score-badge">{{item.score}} 分</view>
+          <text class="t10 c-mute">{{item.chars.length === 1 ? '单字名' : '双字名'}} · 五行{{item.wxStr}}</text>
+        </view>
+      </view>
+      <view class="quote-box">
+        <text class="serif-cn t12 c-ink {{namingUnlocked ? '' : 'blur'}}">「{{item.quote}}」</text>
+        <text class="t10 c-mute">出处：{{item.sourceTitle}}</text>
+        <text class="t10 c-mute">重名率：{{item.duplicateRate}}{{item.dupIsEstimate ? '（估算）' : ''}}</text>
+      </view>
+      <view class="row-between tag-row divider">
+        <view class="row wrap tag-list">
+          <text wx:for="{{item.traits}}" wx:for-item="t" wx:key="*this" class="tag-chip {{selectedMap[t] ? 'on' : ''}}">#{{t}}</text>
+          <text wx:for="{{item.vibes}}" wx:for-item="v" wx:key="*this" class="tag-chip">{{v}}</text>
+        </view>
+        <view class="row gap5">
+          <view class="icon-btn" catchtap="saveName" data-index="{{index}}"><image class="ico" src="{{ic.red.heart}}" /></view>
+          <view class="btn-jump" catchtap="jumpSigByName" data-index="{{index}}"><image class="ico-sm" src="{{ic.cream.feather}}" />生成艺术签</view>
+        </view>
+      </view>
+    </view>
+    </view>
+  </block>
+
+  <!-- ==================== 姓名综合打分 ==================== -->
+  <block wx:if="{{subMode === 'name_score'}}">
+    <view class="card box score-card">
+      <view class="row gap5 mb8">
+        <image class="ico" src="{{ic.red.scale}}" />
+        <text class="score-head-text">输入姓名 · 结合性别与生辰八字综合打分</text>
+      </view>
+      <view class="row gap8">
+        <input class="input serif-cn bold" value="{{scoreNameInput}}" maxlength="4" placeholder="输入2-4字姓名，如：林疏影" bindinput="onScoreInput" />
+        <view class="segment seg2">
+          <view class="seg {{scoreGender === 'girl' ? 'on-red' : ''}}" bindtap="setScoreGender" data-v="girl">女生</view>
+          <view class="seg {{scoreGender === 'boy' ? 'on-red' : ''}}" bindtap="setScoreGender" data-v="boy">男生</view>
+        </view>
+      </view>
+      <view class="grid2 pickers">
+        <picker mode="date" value="{{birthDate}}" bindchange="onDateChange"><view class="picker-box">{{birthDate}}</view></picker>
+        <picker range="{{shichenLabels}}" value="{{shichenIdx}}" bindchange="onShichenChange"><view class="picker-box ellipsis">{{shichenLabels[shichenIdx]}}</view></picker>
+      </view>
+      <view class="sec-block">
+        <text class="t11 c-body" style="display:block;margin-bottom:12rpx">期望性格方向（用于评测名字潜移默化的性格契合度）：</text>
+        <view class="trait-grid">
+          <view wx:for="{{traits}}" wx:key="tag" class="trait-chip {{selectedMap[item.tag] ? 'on' : ''}}" bindtap="toggleTrait" data-t="{{item.tag}}">{{item.tag}}</view>
+        </view>
+      </view>
+      <view class="cta-block divider">
+        <view class="btn-red gen-btn" bindtap="requestScore">立即测算</view>
+      </view>
+    </view>
+
+    <view wx:if="{{scoreReport && scoreUnlocked && scoreHasName}}" class="card box-lg report-card">
+      <view class="row-between report-head divider">
+        <view>
+          <text class="grade-pill">{{scoreReport.gradeLabel}}</text>
+          <view class="serif-cn bold t20 c-ink">「{{scoreReport.fullName}}」综合测评报告</view>
+          <text class="t11 c-mute">八字：{{scoreReport.baziInfo.ganzhiYear}} · {{scoreReport.baziInfo.ganzhiMonth}} · {{scoreReport.baziInfo.ganzhiDay}} · {{scoreReport.baziInfo.shichenLabel}}</text>
+        </view>
+        <view class="score-box"><text class="score-big">{{scoreReport.totalScore}}</text><text class="t10">综合分</text></view>
+      </view>
+      <view class="radar-list">
+        <view class="radar-row" wx:for="{{scoreRadar}}" wx:key="label">
+          <text class="rl">{{item.label}}</text>
+          <view class="bar-bg"><view class="bar" style="width:{{item.value}}%"></view></view>
+          <text class="rv">{{item.value}}</text>
+        </view>
+      </view>
+      <view class="quote-box red-border">
+        <text class="t12 c-ink" style="font-weight:500">{{scoreReport.baziInfo.summary}}</text>
+        <text class="t12 c-body">{{scoreReport.overallVerdict}}</text>
+        <text class="t11 c-body" wx:if="{{scoreReport.dupInfo}}">重名率：{{scoreReport.dupInfo.text}}</text>
+        <view class="wuge-list" wx:if="{{scoreReport.wuge}}">
+          <text class="t11 bold c-ink">五格剖象：</text>
+          <text class="t11 c-body" wx:for="{{scoreReport.wuge.parts}}" wx:key="name" wx:for-item="wg">{{wg.name}}{{wg.num}}画{{wg.luck}}（{{wg.desc}}）{{index < scoreReport.wuge.parts.length - 1 ? '；' : ''}}</text>
+        </view>
+      </view>
+      <view wx:for="{{scoreReport.charBreakdown}}" wx:key="char" class="char-row">
+        <view class="char-badge serif-cn bold">{{item.char}}</view>
+        <view><text class="t11 bold c-ink">五行属{{item.wuxing}} · {{item.strokes > 0 ? item.strokes + '画' : '笔画考据中'}}</text><text class="t11 c-body char-comment">{{item.comment}}</text></view>
+      </view>
+      <view class="btn-dark report-cta" bindtap="jumpSigByName2">为「{{scoreReport.fullName}}」定制专属艺术签</view>
+      <text class="t12 c-body">{{scoreReport.signatureAdvice}}</text>
+    </view>
+  </block>
+
+  <!-- ==================== 中文名取英文名 ==================== -->
+  <block wx:if="{{subMode === 'en_naming'}}">
+    <view class="card box en-card-wrap">
+      <view class="row gap5 mb8">
+        <image class="ico" src="{{ic.red.globe}}" />
+        <text class="head-text">输入中文名 · 定制谐音共鸣英文名</text>
+      </view>
+      <view class="row gap8">
+        <input class="input serif-cn bold" value="{{enChineseInput}}" maxlength="4" placeholder="输入中文名，如：林疏影 / 云谦" bindinput="onEnInput" />
+        <view class="segment seg2">
+          <view class="seg {{enGender === 'girl' ? 'on-red' : ''}}" bindtap="setEnGender" data-v="girl">女生</view>
+          <view class="seg {{enGender === 'boy' ? 'on-red' : ''}}" bindtap="setEnGender" data-v="boy">男生</view>
+        </view>
+      </view>
+      <view class="sec-block">
+        <text class="t11 c-body" style="display:block;margin-bottom:12rpx">期望英文名传递的气质标签（可多选）：</text>
+        <view class="trait-grid">
+          <view wx:for="{{traits}}" wx:key="tag" class="trait-chip {{selectedMap[item.tag] ? 'on' : ''}}" bindtap="toggleTrait" data-t="{{item.tag}}">{{item.tag}}</view>
+        </view>
+      </view>
+      <view class="cta-block divider">
+        <view class="btn-red gen-btn" bindtap="requestEn">{{enUnlocked ? '重新匹配' : '根据'}}「{{enChineseInput}}」{{enUnlocked ? '专属英文名' : '定制专属英文名'}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{enUnlocked}}" wx:for="{{englishList}}" wx:key="englishName" class="card box-lg en-card">
+      <view class="row-top">
+        <view>
+          <view class="row gap8">
+            <text class="serif-cn bold t20 c-ink">{{item.englishName}}</text>
+            <text class="t12 c-mute">{{item.ipa}}</text>
+            <text class="tag-red">{{item.matchType}}</text>
+          </view>
+          <text class="t11 c-mute">词源出处：{{item.origin}}</text>
+        </view>
+        <view class="impression">印象分 {{item.impressionScore}}</view>
+      </view>
+      <view class="quote-box">
+        <text class="t12 c-ink" style="font-weight:500">寓意：{{item.meaning}}</text>
+        <text class="t11 c-body">{{item.chineseConnection}}</text>
+      </view>
+      <view class="row wrap gap5"><text wx:for="{{item.traits}}" wx:for-item="t" wx:key="*this" class="tag-chip">#{{t}}</text></view>
+    </view>
+  </block>
+
+  <view style="height: 20rpx;"></view>
+  <name-detail item="{{detailItem}}" surname="{{surname}}" is-saved="{{detailSaved}}"
+    bind:close="closeDetail" bind:togglesave="toggleSaveDetail" bind:jumpsig="jumpSig" />
+  <ad-modal is-open="{{adOpen}}" scene="{{adScene}}" target-text="{{adText}}"
+    bind:close="adClose" bind:rewardsuccess="adReward" bind:activatevip="adVip" />
+  <view wx:if="{{toast}}" class="toast"><image class="ico-sm" src="{{ic.goldlt.sparkles}}" />{{toast}}</view>
+</view>

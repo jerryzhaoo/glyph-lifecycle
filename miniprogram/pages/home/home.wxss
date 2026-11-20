@@ -1,0 +1,69 @@
+/* ===== 首页：全部按原版 Tailwind 换算 ===== */
+.quick-pill { font-size: 20rpx; color: #B8863B; background: rgba(239,234,216,.75); padding: 4rpx 16rpx; border-radius: 999rpx; font-weight: 500; }
+.search-wrap { position: relative; height: 72rpx; flex: 1; min-width: 0; }
+.search-ico { position: absolute; left: 24rpx; top: 50%; transform: translateY(-50%); z-index: 2; }
+.quick-input {
+  display: block; width: 100%; height: 72rpx; box-sizing: border-box;
+  /* 左右：左留 64rpx 给放大镜、文字左对齐；上下：line-height 等于高度，无上下 padding，垂直居中 */
+  padding: 0 24rpx 0 64rpx; line-height: 72rpx; text-align: left;
+  background: #F8F5EE; border: 1rpx solid rgba(184,134,63,.25);
+  border-radius: 24rpx; font-size: 24rpx; color: #1C1917;
+}
+.ph { color: #A8A29E; font-size: 22rpx; text-align: left; }
+.quick-btn {
+  height: 72rpx; box-sizing: border-box; padding: 0 24rpx;
+  font-size: 24rpx; font-weight: 500; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Hero 双入口：rounded-2xl p-3.5, 图标 w-8 h-8 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20rpx; }
+.portal { position: relative; border-radius: 32rpx; padding: 28rpx; overflow: hidden; }
+.portal.light { background: linear-gradient(135deg, #FFFCF7, #FAF3E6, #F2E6D0); border: 1rpx solid rgba(184,134,63,.3); box-shadow: 0 2rpx 8rpx rgba(28,25,23,.04); }
+.portal.dark { background: linear-gradient(135deg, #231F1D, #2C2623, #1A1715); border: 1rpx solid rgba(184,134,63,.4); }
+.p-icon { width: 64rpx; height: 64rpx; border-radius: 24rpx; display: flex; align-items: center; justify-content: center; margin-bottom: 20rpx; }
+.red-icon { background: rgba(200,60,35,.12); border: 1rpx solid rgba(200,60,35,.25); }
+.gold-icon { background: rgba(184,134,63,.25); border: 1rpx solid rgba(229,184,105,.4); }
+.p-sub { display: block; font-size: 22rpx; color: #57534E; margin-top: 8rpx; line-height: 1.4; }
+.dark .p-sub { color: #D6CFC7; }
+.p-tag { display: inline-block; margin-top: 24rpx; padding: 4rpx 16rpx; border-radius: 999rpx; font-size: 20rpx; }
+.red-bg { background: #C83C23; color: #fff; }
+.gold-bg { background: #B8863B; color: #181615; font-weight: 500; }
+.watermark { position: absolute; right: -16rpx; bottom: -24rpx; font-size: 108rpx; font-weight: 700; color: rgba(184,134,63,.1); pointer-events: none; }
+.dark-wm { font-size: 116rpx; color: rgba(229,184,105,.15); }
+
+/* 次级入口：p-3, gap-2.5 */
+.sub { padding: 24rpx; display: flex; align-items: center; gap: 20rpx; }
+.s-icon { width: 64rpx; height: 64rpx; border-radius: 24rpx; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.s-icon.green { background: rgba(61,107,94,.12); }
+.s-icon.gold { background: rgba(184,134,63,.15); }
+.s-sub { display: block; font-size: 20rpx; color: #78716C; margin-top: 4rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 展台 */
+.showcase-tag { font-size: 20rpx; letter-spacing: 8rpx; color: #C83C23; font-weight: 600; }
+.link { font-size: 24rpx; color: #C83C23; font-weight: 500; }
+.style-pills { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 20rpx; }
+.style-chip { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 48rpx; padding: 0 20rpx; border-radius: 999rpx; font-size: 22rpx; background: rgba(239,234,216,.75); color: #57534E; flex-shrink: 0; white-space: nowrap; }
+.style-chip.on { background: #1C1917; color: #FAF6EE; box-shadow: 0 2rpx 8rpx rgba(28,25,23,.08); }
+
+/* 今日吉字 */
+.daily-tag { display: inline-flex; align-items: center; gap: 8rpx; font-size: 22rpx; font-weight: 500; color: #3D6B5E; background: rgba(61,107,94,.1); padding: 4rpx 16rpx; border-radius: 12rpx; }
+.daily-grid { width: 128rpx; height: 128rpx; border-radius: 24rpx; flex-shrink: 0; }
+.daily-char { font-size: 40rpx; line-height: 1.1; }
+.daily-py { font-size: 18rpx; color: #78716C; }
+.daily-src { display: block; font-size: 20rpx; color: #78716C; margin-top: 4rpx; }
+.daily-mean { display: block; font-size: 22rpx; color: #57534E; margin-top: 12rpx; line-height: 1.6; }
+.daily-basis { display: block; font-size: 20rpx; color: #78716C; margin-top: 8rpx; line-height: 1.5; }
+
+/* 榜单：右侧分数/按钮固定宽度，左侧可伸缩，杜绝按钮被挤成竖排 */
+.rank-item { margin-bottom: 20rpx; }
+.rank-left { flex: 1; min-width: 0; }
+.rank-right { flex-shrink: 0; width: 160rpx; }
+.rank-item .min0 { flex: 1; min-width: 0; overflow: hidden; }
+.name-box { background: #F8F5EE; border: 1rpx solid rgba(184,134,63,.25); border-radius: 24rpx; padding: 12rpx 20rpx; text-align: center; margin-right: 20rpx; flex-shrink: 0; }
+.py { display: block; font-size: 18rpx; color: #78716C; }
+.full { display: block; font-size: 34rpx; font-weight: 700; letter-spacing: 4rpx; }
+.tags { display: flex; gap: 10rpx; }
+.name-quote { display: block; font-size: 22rpx; margin-top: 10rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score-num { font-size: 24rpx; font-weight: 700; color: #C83C23; }
+.mini-rank-btn { margin-top: 14rpx; font-size: 20rpx; color: #C83C23; background: rgba(200,60,35,.12); padding: 8rpx 18rpx; border-radius: 16rpx; display: flex; align-items: center; justify-content: center; gap: 8rpx; white-space: nowrap; flex-shrink: 0; box-sizing: border-box; height: 48rpx; }

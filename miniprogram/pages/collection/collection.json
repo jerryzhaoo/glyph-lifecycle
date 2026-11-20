@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "字生字灭 · 名册",
+  "usingComponents": {
+    "nav-header": "/components/nav-header/index",
+    "sig-canvas": "/components/sig-canvas/index"
+  }
+}

@@ -1,0 +1,46 @@
+<view wx:if="{{isOpen}}" class="mask" catchtouchmove="noop">
+  <!-- 第一步：确认弹窗 -->
+  <view wx:if="{{step === 'confirm'}}" class="dialog">
+    <view class="banner">
+      <view class="close" bindtap="onClose">✕</view>
+      <view class="seal-icon">{{sceneIcon}}</view>
+      <view class="banner-tag">{{scene === 'stroke_tutorial' ? '字生字灭 · VIP 书法家拆解私教' : '字生字灭 · 笔墨推演已完成'}}</view>
+      <view class="banner-title">{{sceneTitle}}</view>
+    </view>
+    <view class="body">
+      <view class="target-box">
+        <text class="t-label">待揭晓内容</text>
+        <text class="t-name serif-cn">{{targetText}}</text>
+        <text class="t-desc">{{sceneDesc}}</text>
+      </view>
+      <text class="tip">
+        {{scene === 'stroke_tutorial' ? '「下笔顺序分解与慢速跟练」为字生字灭 VIP 专属高阶权益。您可开通终身 VIP 免广告畅享，或观看一段5秒激励广告免费解锁本名跟练。' : '为维持「字生字灭」古籍字库与书法引擎免费开放，观看一段简短激励视频广告即可完整解锁本次生成结果。'}}
+      </text>
+      <view class="btn-red play-btn" bindtap="startPlay"><image class="ico-sm" src="{{ic.cream.play}}" />看视频免费解锁生成结果 (5秒体验)</view>
+      <view class="btn-vip" bindtap="onVip"><image class="ico-sm" src="{{ic.gold.crown}}" />开通字生字灭终身 VIP (¥19.9 免广告全解锁)</view>
+      <view class="later" bindtap="onClose">暂不解锁，继续查看成品字</view>
+    </view>
+  </view>
+
+  <!-- 第二步：模拟广告播放 -->
+  <view wx:else class="player">
+    <view class="p-top">
+      <view class="p-badge"><image class="ico-sm" src="{{ic.goldlt.play}}" />{{finished ? '已获得「字生字灭」解锁奖励' : '微信激励广告 · ' + secondsLeft + ' 秒后可领取奖励'}}</view>
+      <view class="p-close" bindtap="onClose">{{finished ? '关闭' : '跳过(无奖励)'}}</view>
+    </view>
+    <view class="p-center">
+      <view class="p-logo brush-xing">墨韵</view>
+      <view class="p-tag">精选国风文创广告演示</view>
+      <view class="p-title">徽州非遗松烟墨 · 礼盒装限时特惠</view>
+      <text class="p-sub">一字一生灭，一墨一乾坤。古法手制徽墨与泾县洒金宣纸套装。</text>
+      <view class="p-progress"><view class="p-bar" style="width:{{((5 - secondsLeft) / 5) * 100}}%"></view></view>
+    </view>
+    <view class="p-bottom">
+      <view class="p-info">
+        <text class="p-status">{{finished ? '解锁成功！点击右侧按钮揭晓' : '正在为您推演并装裱结果…'}}</text>
+        <text class="p-target">{{targetText}}</text>
+      </view>
+      <view class="p-cta {{finished ? 'ok' : ''}}" bindtap="onReward">{{finished ? '立即揭晓' : '倒计时 ' + secondsLeft + 's'}}</view>
+    </view>
+  </view>
+</view>

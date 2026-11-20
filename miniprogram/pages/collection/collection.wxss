@@ -1,0 +1,21 @@
+/* ===== 雅集名册：按原版 Tailwind 1px=2rpx ===== */
+.summary { display: flex; align-items: center; justify-content: space-between; padding: 32rpx; border-radius: 32rpx; background: linear-gradient(100deg, #231F1D, #332C28); margin-bottom: 28rpx; }
+.summary-kicker { display: block; font-size: 20rpx; letter-spacing: 8rpx; color: #E5B869; text-transform: uppercase; }
+.share-btn { display: flex; align-items: center; gap: 8rpx; padding: 12rpx 24rpx; border-radius: 24rpx; background: #B8863B; color: #181615; font-size: 24rpx; font-weight: 500; flex-shrink: 0; }
+
+.saved-name { padding: 28rpx; }
+.name-tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background: rgba(200,60,35,.1); color: #C83C23; }
+.name-quote { display: block; margin-top: 8rpx; }
+.mini-action { display: flex; align-items: center; gap: 8rpx; padding: 12rpx 20rpx; border-radius: 16rpx; background: #EFEAD8; color: #1C1917; font-size: 22rpx; font-weight: 500; flex-shrink: 0; }
+.trash-btn { padding: 12rpx; }
+.empty { text-align: center; color: #78716C; font-size: 24rpx; padding: 48rpx 0; margin-bottom: 28rpx; }
+
+.sig-head { margin-top: 16rpx; }
+/* 不能加 overflow:hidden，否则内部 canvas 2d 同层渲染失效、退回原生图层盖住 fixed 导航 */
+.saved-sig { padding: 24rpx; position: relative; z-index: 0; }
+.saved-sig .sig-wrap.compact { height: 364rpx; }
+.saved-sig .sig-wrap.compact .sig-canvas { height: 300rpx; }
+.sig-actions { margin-top: 12rpx; }
+
+.storage-hint { display: flex; align-items: flex-start; gap: 8rpx; padding: 20rpx 24rpx; border-radius: 20rpx; background: #EFEAD8; color: #57534E; font-size: 22rpx; line-height: 1.6; margin: 8rpx 0 20rpx; }
+.storage-hint .ico-sm { margin-top: 4rpx; flex-shrink: 0; }

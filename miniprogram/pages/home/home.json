@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "字生字灭",
+  "usingComponents": {
+    "nav-header": "/components/nav-header/index",
+    "sig-canvas": "/components/sig-canvas/index",
+    "ad-modal": "/components/ad-modal/index",
+    "name-detail": "/components/name-detail/index"
+  }
+}

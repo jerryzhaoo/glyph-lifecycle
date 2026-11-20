@@ -1,0 +1,61 @@
+<nav-header title="字生字灭 · 名册" />
+<view class="page">
+  <!-- 顶部深色汇总条 -->
+  <view class="summary">
+    <view>
+      <text class="summary-kicker">私人起名与签章案头</text>
+      <view class="serif-cn bold t16 c-cream">已典藏 {{savedNames.length}} 组吉名 · {{savedSignatures.length}} 幅艺术签</view>
+    </view>
+    <view class="share-btn" bindtap="shareVote"><image class="ico" src="{{ic.ink.share}}" />亲友投票</view>
+  </view>
+
+  <!-- 收藏的备选佳名 -->
+  <view class="row-between sec-head">
+    <view class="row gap5"><image class="ico" src="{{ic.red.bookOpen}}" /><text class="serif-cn bold t14 c-ink">收藏的备选佳名 ({{savedNames.length}})</text></view>
+    <text class="t11 c-red" bindtap="goNaming">+ 继续寻名</text>
+  </view>
+  <view wx:if="{{savedNames.length === 0}}" class="card empty">名册暂空，去「智能起名」挑选心仪的诗典名字吧</view>
+  <view wx:for="{{savedNames}}" wx:key="id" class="card box-sm saved-name">
+    <view class="row-between">
+      <view class="min0">
+        <view class="row gap8">
+          <text class="serif-cn bold t16 c-ink">{{item.surname}}{{item.givenName}}</text>
+          <text class="name-tag">{{item.sourceType}} · {{item.score}}分</text>
+        </view>
+        <text class="t11 c-body name-quote ellipsis">「{{item.quote}}」</text>
+      </view>
+      <view class="row gap5">
+        <view class="mini-action" catchtap="goSigWithName" data-name="{{item.surname}}{{item.givenName}}"><image class="ico-sm" src="{{ic.red.feather}}" />配签名</view>
+        <view class="trash-btn" catchtap="removeName" data-id="{{item.id}}"><image class="ico" src="{{ic.mute.trash}}" /></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 装裱典藏的艺术签 -->
+  <view class="row-between sec-head sig-head">
+    <view class="row gap5"><image class="ico" src="{{ic.gold.feather}}" /><text class="serif-cn bold t14 c-ink">装裱典藏的艺术签 ({{savedSignatures.length}})</text></view>
+    <text class="t11 c-red" bindtap="goSignature">+ 新建签名</text>
+  </view>
+  <view wx:if="{{savedSignatures.length === 0}}" class="card empty">暂无装裱艺术签，去「艺术签」挥毫一幅吧</view>
+  <view wx:for="{{savedSignatures}}" wx:key="id" class="card box-sm saved-sig">
+    <view class="row-between mb8">
+      <text class="serif-cn bold t12 c-ink">{{item.name}} · {{item.styleName}}</text>
+      <view class="row gap8">
+        <text class="t10 c-mute">{{item.createdAt}}</text>
+        <text class="t11 c-red" style="font-weight:500" catchtap="openSig" data-item="{{item}}">再次编辑</text>
+      </view>
+    </view>
+    <sig-canvas name="{{item.name}}" style-id="{{item.styleId}}" paper-id="{{item.paperId}}"
+      ink-color="{{item.inkColor}}" stroke-thickness="{{1}}" show-seal="{{true}}"
+      seal-style="yin" replay-key="{{1}}" compact />
+    <view class="row-between sig-actions">
+      <text class="t10 c-mute">{{item.createdAt}}</text>
+      <view class="t11 c-mute" catchtap="removeSig" data-id="{{item.id}}">移除此签</view>
+    </view>
+  </view>
+
+  <!-- 本机存储提示 -->
+  <view class="storage-hint"><image class="ico-sm" src="{{ic.mute.info}}" />{{storageHint}}</view>
+  <view style="height: 20rpx;"></view>
+  <view wx:if="{{toast}}" class="toast"><image class="ico-sm" src="{{ic.goldlt.sparkles}}" />{{toast}}</view>
+</view>

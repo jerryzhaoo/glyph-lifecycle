@@ -1,0 +1,12 @@
+<view class="tabbar-root">
+  <view class="tabbar">
+    <view class="tab" wx:for="{{list}}" wx:key="pagePath" data-path="{{item.pagePath}}" data-index="{{index}}" bindtap="switchTab">
+      <view class="ico-wrap">
+        <image class="tab-ico" src="{{selected === index ? item.activeIcon : item.icon}}" />
+        <view wx:if="{{item.badge > 0 && index === 3}}" class="badge">{{item.badge}}</view>
+      </view>
+      <text class="tab-label {{selected === index ? 'on' : ''}}">{{item.text}}</text>
+    </view>
+  </view>
+  <view class="indicator-wrap"><view class="indicator"></view></view>
+</view>

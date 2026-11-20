@@ -1,0 +1,30 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/naming/naming",
+    "pages/signature/signature",
+    "pages/collection/collection"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#F8F5EE",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "字生字灭",
+    "navigationStyle": "custom",
+    "backgroundColor": "#F8F5EE"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#78716C",
+    "selectedColor": "#C83C23",
+    "backgroundColor": "#FFFCF7",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/home", "text": "寻名台" },
+      { "pagePath": "pages/naming/naming", "text": "智能起名" },
+      { "pagePath": "pages/signature/signature", "text": "艺术签" },
+      { "pagePath": "pages/collection/collection", "text": "雅集名册" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

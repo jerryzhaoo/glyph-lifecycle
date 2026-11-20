@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "字生字灭 · 起名测名",
+  "usingComponents": {
+    "nav-header": "/components/nav-header/index",
+    "name-detail": "/components/name-detail/index",
+    "ad-modal": "/components/ad-modal/index"
+  }
+}
