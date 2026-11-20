@@ -30,7 +30,8 @@ const savedNameItems = wx.getStorageSync('savedNameItems') || [];
 
 App({
   onLaunch() {
-    // 全局注入 6 套原版字体；页面/画布通过 globalData.fontsReady 这个 Promise 等待加载完成
+    // 全局注入 3 套书法字体（本地内嵌 base64 Data URL，零网络依赖）
+    // 页面/画布通过 globalData.fontsReady 这个 Promise 等待加载完成
     this.globalData.fontsReady = loadAllFonts();
   },
   globalData: {

@@ -40,3 +40,8 @@ Thumbs.db
 
 # 临时校验脚本（开发期一次性用，不入库）
 miniprogram/utils/_*.cjs
+
+# 字体/笔顺构建的中间产物（源字体文件很大，不入库）
+_fontwork/
+*.ttf
+*.otf

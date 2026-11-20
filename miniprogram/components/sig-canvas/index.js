@@ -14,7 +14,7 @@ const W = 340, H = 165;
 const CHAR_PHASE = 0.72;
 
 // 字体统一由 app.js 在 onLaunch 全局加载，此处只取原版字形回退链
-const { canvasFont } = require('../../utils/fonts');
+const { canvasFont, canvasFontForChar } = require('../../utils/fonts');
 
 // 8 大流派的字位与连笔路径（与 Web 版一致的空间排布）
 function buildPlacements(styleId, chars, compact, thickness) {
@@ -282,8 +282,9 @@ Component({
       return ink.hex;
     },
 
-    fontStr(size) {
-      return canvasFont(size, this._fontClass);
+    // 按字取字体：书法字体子集缺字的生僻字自动回退系统宋体，避免豆腐块
+    fontStr(size, char) {
+      return canvasFontForChar(size, this._fontClass, char);
     },
 
     // 毛笔收锋：沿路径采样逐段绘制，起笔细、行笔渐粗、收锋再细，避免等宽线条像马克笔
@@ -439,7 +440,7 @@ Component({
           ctx.save();
           ctx.translate(pl.cx, pl.cy);
           ctx.rotate((pl.rotateDeg * Math.PI) / 180);
-          ctx.font = this.fontStr(pl.fontSize);
+          ctx.font = this.fontStr(pl.fontSize, pl.char);
           ctx.fillText(pl.char, 0, 0);
           ctx.restore();
         });

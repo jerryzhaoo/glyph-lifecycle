@@ -145,16 +145,55 @@ glyph-lifecycle/
 # 3. 编译预览
 ```
 
-**上线前必须配置**（微信公众平台 → 开发管理 → 服务器域名 → downloadFile 合法域名）：
+### 资源全部本地化（已实现，零网络依赖）
+
+小程序**不再依赖任何 CDN**，字体与笔顺数据全部内嵌，开箱即可上架：
+
+| 资源 | 方案 | 体积 |
+|---|---|---|
+| **书法字体** | 子集化（仅保留项目所需 595 字符）→ woff2 → **base64 Data URL 内嵌** | 953 KB |
+| **笔顺数据** | 只保留 `medians` 中线坐标，子集化为 591 字 | 331 KB |
+| **图标** | lucide SVG 转 base64 data URI | 5 KB |
+
+> **为什么必须内嵌**：微信小程序「服务器域名」只能填自己已 ICP 备案的域名，公共 CDN（jsdelivr / unpkg）无法配置；而 `wx.loadFontFace` 的 `source` 只接受 https 链接或 Data URL，不接受本地文件路径。内嵌是唯一可靠方案。
+
+当前包体积 **1890 KB / 2048 KB**，剩余 158 KB。
+
+### 字体覆盖与缺字回退
+
+3 套书法字体子集各覆盖 666 字符。以下 6 个生僻字**开源书法字体本身就没有字形**（原始字体文件里也不存在），已声明自动回退系统宋体，不会出现豆腐块：
 
 ```
-https://cdn.jsdelivr.net
-https://fastly.jsdelivr.net
-https://unpkg.com
-https://raw.githubusercontent.com
+晞 玥 玦 珺 萏 镕
 ```
 
-字体与笔顺数据均走上述 CDN，未配置会导致真机字体加载失败、艺术签回退系统字体。
+清单在 `miniprogram/utils/fonts.js` 的 `FONT_GAP_CHARS`，改动后用 `python tools/verify-font-coverage.py` 校验。
+
+### 字型与流派的对应
+
+| 字体 | 用于流派 | 说明 |
+|---|---|---|
+| `ZhiMangXing`（钟齐志莽行书） | 御玺一笔、宋韵合文、金融防伪 | 行书，流畅连笔 |
+| `MaShanZheng`（马善政毛笔楷书） | 兰亭行书、簪花回鸾 | 楷书，端正饱满 |
+| `LongCang`（龙藏体） | 凌云剑锋、惊鸿狂草 | 草书，奔放狂逸 |
+| 系统宋体 | 瘦金风骨 | 用系统宋体，无需内嵌 |
+
+### 资源重建
+
+```bash
+# 字体（需要 pip install fonttools brotli）
+python tools/build-fonts.py
+
+# 笔顺数据
+python tools/build-strokes.py
+
+# 校验字体覆盖
+python tools/verify-font-coverage.py
+
+# 字库（修改 hanziLib.part1-4.js 后）
+node tools/genHanziLib.cjs
+```
+
 
 ### Web 原版
 

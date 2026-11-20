@@ -1,105 +1,139 @@
-// 原版 src/index.css 的 6 套字体，通过 wx.loadFontFace 全局注入
-// 字体资源：@fontsource 简中切片 woff2（覆盖 7947 常用汉字），失败回退 Google Fonts 完整 TTF
-// 注意：真机只接受 HTTPS 网络地址（本地 tempFilePath / 相对路径无效）；不能用 async/await
-// 重要：family 必须用无空格的 ASCII 名，微信 Canvas 2D 对带空格的字体族名匹配不稳定
-const NPM = 'https://cdn.jsdelivr.net/npm/';
-const NPM_FAST = 'https://fastly.jsdelivr.net/npm/';
-const NPM_UNPKG = 'https://unpkg.com/';
-const GH = 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/';
-const GH_FAST = 'https://fastly.jsdelivr.net/gh/google/fonts@main/ofl/';
-const GH_RAW = 'https://raw.githubusercontent.com/google/fonts/main/ofl/';
+// ==================== 书法字体加载（本地内置，零网络依赖） ====================
+// 字体已子集化（仅含本项目所需 595 字符）并转为 base64 Data URL 内嵌。
+// 原因：微信小程序 wx.loadFontFace 的 source 只接受 https 链接或 Data URL，
+//      不接受本地文件路径；而服务器域名只能填自己已 ICP 备案的域名，
+//      公共 CDN 无法配置，所以内嵌是唯一可靠的上架方案。
+// 体积：3 套书法字体共 953 KB（原始 14 MB，压缩 93%）
+// 注意：family 必须是无空格 ASCII，微信 Canvas 2D 对带空格族名匹配不稳定
 
-function fontFile(pkg, file) {
-  const p = '@fontsource/' + pkg + '@5.3.0/files/' + file;
-  return [NPM + p, NPM_FAST + p, NPM_UNPKG + p];
-}
-function ttfFallback(dir, file) {
-  const p = dir + '/' + file;
-  return [GH + p, GH_FAST + p, GH_RAW + p];
-}
+// 按需 require，避免一次性解码全部字体（每个 base64 都会占内存）
+const FONT_SOURCES = {
+  ZhiMangXing: () => require('./fontData/ZhiMangXing.js'),
+  MaShanZheng: () => require('./fontData/MaShanZheng.js'),
+  LongCang: () => require('./fontData/LongCang.js'),
+};
 
-const FONTS = [
-  {
-    family: 'NotoSansSC',
-    urls: fontFile('noto-sans-sc', 'noto-sans-sc-chinese-simplified-400-normal.woff2'),
-  },
-  {
-    family: 'NotoSerifSC',
-    urls: fontFile('noto-serif-sc', 'noto-serif-sc-chinese-simplified-400-normal.woff2'),
-  },
-  {
-    family: 'JetBrainsMono',
-    urls: fontFile('jetbrains-mono', 'jetbrains-mono-latin-400-normal.woff2'),
-  },
-  {
-    family: 'ZhiMangXing',
-    urls: fontFile('zhi-mang-xing', 'zhi-mang-xing-chinese-simplified-400-normal.woff2')
-      .concat(ttfFallback('zhimangxing', 'ZhiMangXing-Regular.ttf')),
-  },
-  {
-    family: 'LongCang',
-    urls: fontFile('long-cang', 'long-cang-chinese-simplified-400-normal.woff2')
-      .concat(ttfFallback('longcang', 'LongCang-Regular.ttf')),
-  },
-  {
-    family: 'MaShanZheng',
-    urls: fontFile('ma-shan-zheng', 'ma-shan-zheng-chinese-simplified-400-normal.woff2')
-      .concat(ttfFallback('mashanzheng', 'MaShanZheng-Regular.ttf')),
-  },
-];
-
-// 对应原版 .font-*；字体没加载成功时退到系统宋体，而不是 cursive（小程序里 cursive 会变黑体）
+// 对应原版 .font-*
+// 宋体（font-serif-cn）与等宽（font-mono-num）用系统字体：
+// 系统已内置宋体/宋体-简，无需内嵌；瘦金签依赖宋体，观感接近。
 const STACKS = {
-  'font-serif-cn': '"NotoSerifSC", "Songti SC", serif',
+  'font-serif-cn': '"Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif',
   'font-brush-xing': '"ZhiMangXing", "MaShanZheng", "Songti SC", serif',
-  'font-brush-kai': '"MaShanZheng", "NotoSerifSC", "Songti SC", serif',
+  'font-brush-kai': '"MaShanZheng", "Songti SC", "STSong", serif',
   'font-brush-cao': '"LongCang", "ZhiMangXing", "Songti SC", serif',
-  'font-mono-num': '"JetBrainsMono", monospace',
-  'font-sans-sc': '"NotoSansSC", "PingFang SC", -apple-system, sans-serif',
+  'font-mono-num': '"Menlo", "Consolas", monospace',
+  'font-sans-sc': '"PingFang SC", "Heiti SC", -apple-system, sans-serif',
 };
 
 function fontStack(fontClass) {
   return STACKS[fontClass] || STACKS['font-brush-kai'];
 }
 
+// 书法字体子集未覆盖的生僻字（字体源文件本身就没有这些字形）
+// 这些字渲染时自动回退系统宋体，避免出现空白或豆腐块
+// 校验方法见 tools/verify-font-coverage.py
+const FONT_GAP_CHARS = '晞玥玦珺萏镕';
+
+// 判断某字是否需要回退系统字体
+function needsSystemFallback(char) {
+  return FONT_GAP_CHARS.indexOf(char) >= 0;
+}
+
+// 为「单个字」决定字体栈：书法字体缺字时该字用系统宋体
+function canvasFontForChar(size, fontClass, char) {
+  if (char && needsSystemFallback(char)) {
+    return size + 'px ' + STACKS['font-serif-cn'];
+  }
+  return canvasFont(size, fontClass);
+}
+
 function canvasFont(size, fontClass) {
   return size + 'px ' + fontStack(fontClass);
 }
 
-// 依次尝试镜像；开发者工具首次请求偶发 ERR_CACHE_MISS，故每个 URL 追加一次带参数的重试
-function loadOne(def) {
-  const urls = [];
-  def.urls.forEach((u) => {
-    urls.push(u);
-    urls.push(u + (u.indexOf('?') > -1 ? '&' : '?') + 'retry=1');
-  });
-  function attempt(i) {
-    if (i >= urls.length) return Promise.resolve(false);
-    return new Promise((resolve) => {
-      wx.loadFontFace({
-        global: true,
-        scopes: ['webview', 'native'],
-        family: def.family,
-        source: 'url("' + urls[i] + '")',
-        success: () => resolve(true),
-        fail: () => attempt(i + 1).then(resolve),
-      });
+// 已注册的字体族（避免重复 loadFontFace）
+const loaded = {};
+
+// 让某个字体类可用；返回 Promise<boolean>（是否加载成功）
+// 系统字体类直接 resolve(true)
+function ensureFont(fontClass) {
+  const family = familyOf(fontClass);
+  if (!family) return Promise.resolve(true); // 系统字体
+  if (loaded[family]) return Promise.resolve(loaded[family] === 'ok');
+
+  const getter = FONT_SOURCES[family];
+  if (!getter) return Promise.resolve(false);
+
+  return new Promise((resolve) => {
+    let source;
+    try {
+      source = getter();
+    } catch (e) {
+      loaded[family] = 'fail';
+      resolve(false);
+      return;
+    }
+    wx.loadFontFace({
+      global: true,
+      scopes: ['webview', 'native'],
+      family: family,
+      source: 'url("' + source + '")',
+      success: () => {
+        loaded[family] = 'ok';
+        resolve(true);
+      },
+      fail: () => {
+        loaded[family] = 'fail';
+        resolve(false);
+      },
     });
-  }
-  return attempt(0);
+  });
 }
 
+// 从 fontClass 映射到内置字体族名（系统字体返回 null）
+function familyOf(fontClass) {
+  const map = {
+    'font-brush-xing': 'ZhiMangXing',
+    'font-brush-kai': 'MaShanZheng',
+    'font-brush-cao': 'LongCang',
+  };
+  return map[fontClass] || null;
+}
+
+// 启动时预加载三套书法字体（艺术签在多个页面都会用到）
 let _allPromise = null;
 function loadAllFonts() {
   if (_allPromise) return _allPromise;
+  const families = ['ZhiMangXing', 'MaShanZheng', 'LongCang'];
   _allPromise = Promise.all(
-    FONTS.map((def) => loadOne(def).then((ok) => ({ family: def.family, ok: ok })))
+    families.map((f) =>
+      new Promise((resolve) => {
+        if (loaded[f]) {
+          resolve({ family: f, ok: loaded[f] === 'ok' });
+          return;
+        }
+        const classMap = { ZhiMangXing: 'font-brush-xing', MaShanZheng: 'font-brush-kai', LongCang: 'font-brush-cao' };
+        ensureFont(classMap[f]).then((ok) => resolve({ family: f, ok: ok }));
+      })
+    )
   ).then((list) => {
     const status = {};
-    list.forEach((x) => { status[x.family] = x.ok; });
+    list.forEach((x) => {
+      status[x.family] = x.ok;
+    });
     return status;
   });
   return _allPromise;
 }
 
-module.exports = { FONTS, fontStack, canvasFont, loadAllFonts };
+module.exports = {
+  fontStack,
+  canvasFont,
+  canvasFontForChar,
+  ensureFont,
+  familyOf,
+  needsSystemFallback,
+  loadAllFonts,
+  STACKS,
+  FONT_GAP_CHARS,
+};

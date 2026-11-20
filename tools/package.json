@@ -1,0 +1,6 @@
+{
+  "name": "glyph-lifecycle-build-tools",
+  "private": true,
+  "type": "commonjs",
+  "description": "构建与数据生成脚本，不打包进小程序"
+}

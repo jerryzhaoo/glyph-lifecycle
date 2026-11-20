@@ -1,8 +1,11 @@
-// 合并 hanziLib.part1-4.js → hanziLib.js（按字去重，保留首个），并做一致性校验
+// 合并 hanziLib.part1-4.js → miniprogram/utils/hanziLib.js（按字去重，保留首个），并做一致性校验
+// 用法（项目根目录）: node tools/genHanziLib.cjs
 const fs = require('fs');
 const path = require('path');
 
+const root = path.join(__dirname, '..');
 const dir = __dirname;
+const outDir = path.join(root, 'miniprogram', 'utils');
 const parts = ['hanziLib.part1.js', 'hanziLib.part2.js', 'hanziLib.part3.js', 'hanziLib.part4.js']
   .map((f) => require(path.join(dir, f)));
 
@@ -70,7 +73,7 @@ module.exports = {
 };
 `;
 
-fs.writeFileSync(path.join(dir, 'hanziLib.js'), out, 'utf8');
+fs.writeFileSync(path.join(outDir, 'hanziLib.js'), out, 'utf8');
 
 console.log('surnames:', surnames.length);
 console.log('chars merged:', merged.length);
