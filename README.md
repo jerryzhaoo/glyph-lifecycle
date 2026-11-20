@@ -1,65 +1,230 @@
 # 字生字灭 · glyph-lifecycle
 
-国学起名与艺术签定制。仓库包含两套实现：
+> 国学起名与艺术签定制小程序 —— 诗典取名、八字打分、名家手写艺术签
+
+[![微信小程序](https://img.shields.io/badge/微信小程序-上架版-07C160)]()
+[![React](https://img.shields.io/badge/React-19-61DAFB)]()
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF)]()
+[![Tailwind](https://img.shields.io/badge/Tailwind-v4-38BDF8)]()
+[![License](https://img.shields.io/badge/license-private-lightgrey)]()
+
+仓库包含两套实现，共享同一套设计语言与数据模型：
 
 | 目录 | 说明 |
 |---|---|
-| `miniprogram/` | **微信小程序**（上架版），可直接用微信开发者工具打开 |
-| `src/` | **Web 原版**（React + Vite + Tailwind v4），小程序的 1:1 复刻参照源 |
+| **`miniprogram/`** | **微信小程序**（上架版），原生 WXML/WXSS/JS，直接用微信开发者工具打开 |
+| **`src/`** | **Web 原版**（React 19 + Vite 8 + Tailwind v4），Figma Make 出品，小程序的 1:1 复刻参照源 |
+
+## 界面
+
+四个主 Tab：
+
+| Tab | 内容 |
+|---|---|
+| **寻名台** | 快捷输入、双入口（诗典起名 / 艺术签）、今日吉字、高分美名榜 |
+| **智能起名** | 诗典起名 / 姓名打分 / 取英文名 三段切换 |
+| **艺术签** | 8 大流派宣纸画布、逐笔跟练、装裱收藏、高清导出 |
+| **雅集名册** | 收藏的备选佳名与艺术签 |
 
 ## 功能
 
-- **诗典起名**：按姓氏、性别、单双字、生辰八字、五行喜用、性格标签、典籍来源筛选生成吉名
-- **姓名打分**：五维评测（八字契合 / 音律平仄 / 五格数理 / 典籍意蕴 / 性格共鸣）+ 五格剖象详批
-- **中文名取英文名**：按声韵相似、含义关键词、性格标签从 120 个真实词源名字中规则匹配
-- **艺术签**：8 大书法流派、4 种宣纸、Canvas2D 真实笔顺逐笔动画、朱砂印章
-- **雅集名册**：收藏吉名与艺术签，本机持久化
+### 诗典起名
+按姓氏、性别倾向、单双字、生辰八字、五行喜用、性格标签、典籍来源多维筛选生成吉名，每个名字给出综合评分、五维雷达、典籍出处与逐字训诂。
+
+### 姓名打分
+对任意输入的姓名做五维评测并给出详批：
+
+- **八字契合** — 名字用字五行与八字喜用神的命中率
+- **音律平仄** — 真实拼音声调计算的平仄搭配、声母韵母重复避讳
+- **五格数理** — 天格 / 人格 / 地格 / 外格 / 总格，81 数理吉凶
+- **典籍意蕴** — 是否取自可考经典
+- **性格共鸣** — 与用户所选期望性格标签的契合
+
+### 中文名取英文名
+按声韵相似度、含义关键词、性格标签三维规则，从 120 个真实词源英文名中匹配推荐，并给出谐音共鸣 / 意境同源 / 性格契合的匹配类型说明。
+
+### 艺术签
+8 大书法流派（御玺一笔、凌云总裁、兰亭行书、瘦金、狂草、山水、花鸟、防伪）与 4 种宣纸主题，Canvas 2D 加载真实笔顺数据逐笔书写，含朱砂印章、描红字帖、倍速跟练与无水印高清导出。
 
 ## 数据与算法真实性
 
-本项目刻意避免 mock 数据，核心算法均基于可验证的真实规则：
+本项目**刻意避免 mock 数据**，核心算法均基于可验证的真实规则：
 
-- **干支八字**：年柱按公元 4 年甲子起算；月柱按节气分界 + 五虎遁；日柱用儒略日连续纪日（以 1949-10-01 甲子日为锚点，经 2008-08-08 = 戊子年庚申月庚辰日 校验）；时柱五鼠遁；喜用神用藏干 + 旺衰规则引擎推导
-- **字库**：121 个姓氏 + 445 个取名用字，每个字带真实拼音声调、规范笔画数、姓名学五行、字义训诂、可考典籍出处（诗经 / 楚辞 / 唐诗 / 宋词 / 论语周易）
-- **五格剖象**：81 数理吉凶表（通行标准），天格 / 人格 / 地格 / 外格 / 总格
-- **音律**：真实拼音声调计算的平仄搭配、声母韵母重复避讳
-- **重名率**：全国重名榜 Top10 使用公安部《二〇二一年全国姓名报告》真实人数；其余按公开姓氏人口比例 × 用字频率估算，页面明确标注「估算」
-- **笔顺**：真实 hanzi-writer-data 中线数据
+| 模块 | 实现方式 |
+|---|---|
+| **干支八字** | 年柱按公元 4 年甲子起算；月柱按节气分界 + 五虎遁；日柱用儒略日连续纪日（以 1949-10-01 甲子日为锚点，经 `2008-08-08 = 戊子年 庚申月 庚辰日` 校验）；时柱五鼠遁；喜用神用藏干 + 十神旺衰规则引擎推导 |
+| **字库** | 121 个姓氏 + 445 个取名用字，每字带真实拼音声调、规范笔顺笔画数、姓名学五行、字义训诂、可考典籍出处（诗经 / 楚辞 / 唐诗 / 宋词 / 论语周易） |
+| **五格剖象** | 81 数理吉凶表（通行标准），含吉 / 半吉 / 凶与数理释义 |
+| **音律** | 真实拼音声调计算平仄搭配，规避声母重复、韵脚重复、声调单调 |
+| **重名率** | 全国重名榜 Top10 使用公安部《二〇二一年全国姓名报告》真实人数；其余按公开姓氏人口比例 × 名字用字频率估算，**页面明确标注「估算」** |
+| **笔顺动画** | 真实 `hanzi-writer-data` 中线（medians）数据，非字形轮廓伪造 |
 
-> 预置的 4 个参考名（林疏影 / 苏云谦 / 顾星河 / 沈清嘉）用于演示与快捷试名，其分数评语为编辑标注，但字义、笔画、五行仍取自真实字库。
+> **关于预置参考名**：快捷试名的 4 个名字（林疏影 / 苏云谦 / 顾星河 / 沈清嘉）用于演示，其**分数与评语为编辑标注**，但字义、笔画、五行仍取自真实字库。这是全项目唯一保留的人工数据。
 
-## 开发
+## 算法细节
+
+### 日柱推算
+
+以儒略日数（JDN）连续纪日，锚点 `1949-10-01 = 甲子日`：
+
+```
+JDN = d + ⌊(153m+2)/5⌋ + 365y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋ - 32045
+日干支偏移 = (JDN - JDN_锚点) mod 10/12
+```
+
+### 喜用神判定
+
+统计四柱五行力量（天干各计 1，地支按藏干本气 1 / 中气 0.5 / 余气 0.5 加权，月令本气 ×2，季节调候 +0.5），按比劫 + 印星与食伤 + 官杀 + 财的比值判定身强 / 身弱 / 中和，再取弱势方位为喜用。
+
+> 说明：此为与主流起名软件同口径的**规则引擎**，并非真人命理师批断。
+
+### 五格计算（单姓双字名）
+
+```
+天格 = 姓笔画 + 1        人格 = 姓 + 名1
+地格 = 名1 + 名2         外格 = 总格 - 人格 + 1
+总格 = 姓 + 名1 + 名2
+```
+
+综合分权重：五格 30% + 八字 25% + 音律 15% + 意蕴 15% + 性格 10% + 重名 5%。
+
+## 项目结构
+
+```
+glyph-lifecycle/
+├── miniprogram/                 # 微信小程序（上架版）
+│   ├── app.js                   # 全局状态、字体注入、storage 持久化
+│   ├── app.json                 # 页面注册、自定义 tabBar
+│   ├── app.wxss                 # 设计系统（宣纸底、朱砂、字号、间距）
+│   ├── pages/
+│   │   ├── home/                # 寻名台
+│   │   ├── naming/              # 智能起名（三段式）
+│   │   ├── signature/           # 艺术签工坊
+│   │   └── collection/          # 雅集名册
+│   ├── components/
+│   │   ├── sig-canvas/          # Canvas2D 艺术签渲染与逐笔动画
+│   │   ├── name-detail/         # 名帖详批弹层
+│   │   ├── ad-modal/            # 激励广告（预留壳）
+│   │   └── nav-header/          # 固定顶部导航
+│   ├── custom-tab-bar/          # 自定义底部 tabBar
+│   └── utils/
+│       ├── baziEngine.js        # 真实干支 / 八字 / 喜用神
+│       ├── hanziLib.part1-4.js  # 字库源文件（姓氏 / 水部 / 木艹日火 / 金玉德行）
+│       ├── hanziLib.js          # ↑ 由 genHanziLib.cjs 生成的运行时文件
+│       ├── genHanziLib.cjs      # 字库合并脚本（改字库后必须重跑）
+│       ├── pinyinData.js        # 拼音声调、百家姓人口、公安部重名数据
+│       ├── realNamingEngine.js  # 起名生成 / 五格 / 打分 / 英文名匹配
+│       ├── englishNamesDb.js    # 120 个真实词源英文名
+│       ├── hanziStrokeLoader.js # 笔顺数据（本地预置 + CDN 兜底）
+│       ├── fonts.js             # 6 套书法字体按需加载
+│       ├── path.js              # SVG path 解析与采样
+│       ├── icons.js             # lucide 图标 → base64 data URI
+│       └── nameData.js          # 基础数据（性格标签 / 时辰 / 签风格 / 宣纸）
+│
+└── src/                         # Web 原版（React + Vite）
+    ├── App.tsx                  # 单文件应用（四页全部 UI）
+    ├── components/
+    │   ├── SignatureCanvasPreview.tsx
+    │   ├── NameDetailSheet.tsx
+    │   └── RewardedAdModal.tsx
+    └── data/
+        ├── nameData.ts          # 数据类型与引擎（原版参照）
+        └── hanziStrokeLoader.ts # 预置笔顺数据
+```
+
+## 快速开始
 
 ### 微信小程序
 
-1. 微信开发者工具 → 导入项目 → 选择 `miniprogram/` 目录
-2. `project.config.json` 里的 appid 换成自己的
-3. 上线前需在「downloadFile 合法域名」中加入字体与笔顺数据的 CDN：
-   - `cdn.jsdelivr.net`、`fastly.jsdelivr.net`、`unpkg.com`、`raw.githubusercontent.com`
-
-### 字库维护
-
-字库源文件在 `miniprogram/utils/hanziLib.part1-4.js`，修改后必须重新生成运行时文件：
-
 ```bash
-node miniprogram/utils/genHanziLib.cjs
+# 1. 用微信开发者工具导入
+#    项目目录选择 miniprogram/，compileType 为 miniprogram
+
+# 2. 把 project.config.json 的 appid 换成自己的
+
+# 3. 编译预览
 ```
+
+**上线前必须配置**（微信公众平台 → 开发管理 → 服务器域名 → downloadFile 合法域名）：
+
+```
+https://cdn.jsdelivr.net
+https://fastly.jsdelivr.net
+https://unpkg.com
+https://raw.githubusercontent.com
+```
+
+字体与笔顺数据均走上述 CDN，未配置会导致真机字体加载失败、艺术签回退系统字体。
 
 ### Web 原版
 
 ```bash
 pnpm install
-pnpm dev     # 开发
-pnpm build   # 构建
+pnpm dev      # 本地开发
+pnpm build    # 构建产物
+pnpm format   # oxfmt 格式化
 ```
 
-## 技术说明（微信小程序）
+## 维护指南
 
-- **禁用 `async/await`**：微信开发者工具会转译出 `@babel/runtime/helpers/regeneratorRuntime` 依赖，项目未安装该包，务必使用纯 Promise 链
-- **`canvas type="2d"` 同层渲染**：包含 canvas 的组件及其祖先节点不能使用 `overflow:hidden` / `transform` / `filter`，否则降级为原生图层，会浮在 `position:fixed` 元素之上（`z-index` 失效）
-- **字体**：`wx.loadFontFace` 的字体族名不能带空格（用 `ZhiMangXing` 而非 `Zhi Mang Xing`），真机只接受 HTTPS 网络字体地址
+### 修改字库
+
+字库源文件拆成 4 个 part 便于维护，**运行时文件是自动生成的，不要直接改**：
+
+```bash
+# 1. 编辑 miniprogram/utils/hanziLib.part1-4.js
+# 2. 重新生成运行时文件（会做去重与一致性校验）
+node miniprogram/utils/genHanziLib.cjs
+```
+
+脚本会检查：拼音格式、笔画数 > 0、五行合法、性别/vibes/traits/出处类型合法，重复字自动去重并报告。
+
+### 更新重名率数据
+
+公安部姓名报告数据在 `miniprogram/utils/pinyinData.js` 的 `NATIONAL_TOP_DUP`，姓氏人口占比在 `SURNAME_RATIO`。
+
+## 技术约束（重要，改代码前必读）
+
+这些是踩过的坑，违反会导致真机/开发者工具异常：
+
+### 1. 禁用 `async/await`
+
+微信开发者工具会把 `async/await` 转译出 `require('@babel/runtime/helpers/regeneratorRuntime')`，而项目未安装该包 → 运行时报 `module not defined`。**一律使用纯 Promise 链或递归**。
+
+### 2. `canvas type="2d"` 同层渲染降级
+
+包含 canvas 的组件及其**祖先节点**不能使用 `overflow:hidden` / `transform` / `filter` / `border-radius` 组合，否则同层渲染失效，画布降级为**原生图层**——永远浮在普通 view 之上，`z-index` 完全失效，会盖住 `position:fixed` 的顶部导航。
+
+正确做法：
+- 需要圆角 → 把裁切放到 canvas 元素自身，或用一个**兄弟节点**做衬底（非祖先）
+- 需要模糊/遮罩 → 画布内绘制或半透明蒙层，不要用 CSS `filter`
+
+### 3. 字体族名不能带空格
+
+`wx.loadFontFace` 的 `family` 必须是无空格 ASCII，用 `ZhiMangXing` 而不是 `Zhi Mang Xing`——微信 Canvas 2D 对带空格的族名匹配不稳定。真机只接受 HTTPS 网络字体地址。
+
+### 4. 原生画布层级
+
+弹窗打开时用 `wx:if` 销毁 canvas，恢复时用 `wx.nextTick` 重新 init。反复重设 `canvas.width` 会让原生画布图层重新叠到最上层。
+
+## 数据存储说明
+
+收藏的吉名与艺术签保存在**本机 storage**（`wx.setStorageSync`），不上传服务器。清除微信缓存或卸载小程序后会消失 —— 页面内已有明确提示。
 
 ## 待接入
 
-- 激励广告：`components/ad-modal` 为预留壳，需接真实广告 SDK
-- VIP 会员：`isVip` 开关已就位，支付与权益体系待实现
+| 功能 | 现状 |
+|---|---|
+| 激励广告 | `components/ad-modal` 为完整的 UI 壳（倒计时、VIP 引导），需接入真实广告 SDK 的 `createRewardedVideoAd` |
+| VIP 会员 | `isVip` 开关与全站解锁逻辑已就位，支付链路与权益体系待实现 |
+| 云端存储 | 当前纯本地。若需「收藏跨设备同步」或「诗经全库在线检索」，需接入微信云开发（CloudBase） |
+
+## 声明
+
+- 命理分析基于传统规则引擎，**仅供文化娱乐参考**，不构成任何决策建议
+- 书法字体通过 CDN 加载开源字体（Noto Sans/Serif SC、Zhi Mang Xing、Ma Shan Zheng、Long Cang、JetBrains Mono），遵循各自 SIL OFL 协议
+- 笔顺数据来自 [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data)
+
+## 许可
+
+私有项目，未经授权请勿分发或商用。
