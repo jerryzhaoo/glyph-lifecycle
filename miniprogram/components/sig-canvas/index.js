@@ -1,7 +1,7 @@
 const { parsePath, tracePath, samplePath, pointAt } = require('../../utils/path');
 const { SIGNATURE_STYLES, PAPER_THEMES } = require('../../utils/nameData');
 const { loadHanziStrokeData, getSyncHanziStrokeData } = require('../../utils/hanziStrokeLoader');
-const { renderCursive } = require('../../utils/cursiveRenderer');
+const { renderSignature } = require('../../utils/signatureRenderer');
 const { iconsFor } = require('../../utils/icons');
 const IC = { goldlt: iconsFor('#E5B869'), cream: iconsFor('#FAF6EE'), red: iconsFor('#C83C23') };
 
@@ -334,12 +334,12 @@ Component({
       ctx.fill();
       ctx.globalAlpha = 1;
 
-      // ===== C2 连笔渲染：书法字体 + 真实笔顺连笔 =====
-      // 字形来自书法字体（清晰好看），连笔与收锋依据每字的真实笔顺端点和末笔走向计算
+      // ===== 艺术签渲染：按流派配方（每个流派笔法不同） =====
+      // 字形来自书法字体；连笔/收尾/装饰由 signatureRecipes 按流派决定
       const self = this;
       let stats = null;
       try {
-        stats = renderCursive(
+        stats = renderSignature(
           ctx,
           this._chars,
           this._medians || {},
@@ -353,7 +353,6 @@ Component({
           }
         );
       } catch (e) {
-        // 渲染失败时回退：至少把字画出来，不出现空白画布
         stats = null;
         this._fallbackDrawChars(ctx, ink);
       }
