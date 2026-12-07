@@ -1,13 +1,17 @@
-// ==================== 签名式艺术签渲染器 ====================
+// ==================== 艺术签渲染器 ====================
 //
-// 核心：用艺术字体 + 签名式几何变换（横拉纵压 / 倾斜 / 负字距 / 上扬 / 甩尾）
-// 每个流派有独立参数（signatureStyles.js），做出不同的签名风格
+// 设计原则（重写版）：
+//   1. **统一高度**：逐字实测真实墨迹包围盒（metrics 的 actualBoundingBox*），
+//      按「目标字高」反推每个字的字号，让所有字视觉高度一致。
+//      不再依赖 perChar 猜测系数 —— 那是之前「大小离谱」的根源。
+//   2. **统一基线**：所有字共用同一条水平基线，不再逐字上下起伏（rise=0）。
+//   3. **统一倾斜**：全局统一倾斜角，不做逐字差异。
+//   4. **只保留横拉纵压**：这是签名感的核心，且作用于整体而非单字。
+//   5. 无甩尾（需要字体自带收笔延伸，后处理画线太假）。
 //
-// 为什么这样能像艺术签：
-//   普通排版 = 字并排 + 等宽 + 不倾斜 → 看起来是「写字」
-//   签名排版 = 字压扁拉宽 + 大幅倾斜 + 互相重叠 + 整体上扬 + 长甩尾 → 看起来是「签名」
-//
-// Canvas 2D 的 ctx.transform 支持完整 6 参数矩阵，所以非等比缩放和斜切都能做。
+// 关键 API：
+//   ctx.measureText(ch).actualBoundingBoxAscent / Descent
+//   —— 返回字形真实墨迹相对基线的上下延展，比 em 框准确得多。
 
 const { STYLES, FONT_FAMILIES } = require('./signatureStyles');
 const { fontByFamily } = require('./fontLoader');
@@ -15,162 +19,187 @@ const { fontByFamily } = require('./fontLoader');
 const W = 340;
 const H = 165;
 
-// 绘制变宽笔画（甩尾用）：起笔粗 → 收笔尖
-function paintTaperedLine(ctx, pts, baseW) {
+// 画一条两端渐细的笔画（保留给将来可能的装饰，当前未使用）
+function paintTaperedLine(ctx, pts, baseWidth) {
   if (!pts || pts.length < 2) return;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   const n = pts.length - 1;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    // 前 10% 快速加粗，之后缓慢收细
+    // 起笔细、中段粗、收笔尖
     let w;
-    if (t < 0.1) {
-      w = baseW * (0.35 + (t / 0.1) * 0.65);
-    } else if (t < 0.75) {
-      w = baseW * (1 - (t - 0.1) * 0.3);
-    } else {
-      w = baseW * (0.8 * (1 - (t - 0.75) / 0.25 * 0.92));
-    }
-    ctx.lineWidth = Math.max(0.4, w);
+    if (t < 0.12) w = baseWidth * (0.35 + (t / 0.12) * 0.65);
+    else if (t < 0.72) w = baseWidth * (1 - (t - 0.12) * 0.25);
+    else w = baseWidth * 0.85 * (1 - (t - 0.72) / 0.28 * 0.9);
+    w = Math.max(0.4, w);
+
     ctx.beginPath();
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
     ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
     ctx.lineTo(pts[i].x, pts[i].y);
     ctx.stroke();
   }
 }
 
+// 测量某个字在指定字号下的真实墨迹包围盒（相对绘制原点、baseline 为 0）
+// 返回 { w, h, top, bottom }，均以字号为单位归一化
+function measureGlyph(ctx, ch, family, probeSize) {
+  ctx.save();
+  ctx.font = fontByFamily(probeSize, family);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const m = ctx.measureText(ch);
+  const w = m.width;
+
+  // 真实墨迹上下延展（优先用 actualBoundingBox，退化时用 em 框估算）
+  let ascent = m.actualBoundingBoxAscent;
+  let descent = m.actualBoundingBoxDescent;
+
+  if (typeof ascent !== 'number' || isNaN(ascent) || ascent <= 0) {
+    ascent = probeSize * 0.88;
+  }
+  if (typeof descent !== 'number' || isNaN(descent) || descent < 0) {
+    descent = probeSize * 0.12;
+  }
+
+  ctx.restore();
+
+  const h = ascent + descent;
+  return {
+    ratioW: w / probeSize,   // 宽度 / 字号
+    ratioH: h / probeSize,   // 墨迹高度 / 字号
+    ascentRatio: ascent / probeSize,
+    descentRatio: descent / probeSize,
+  };
+}
+
 // 主渲染
-// chars: 字符数组
-// opts: { styleId, ink, thickness, fontOverride }
-//   fontOverride: 指定字体族（来自字体选择器），为空则用流派的默认字体
+// opts: { styleId, ink, thickness, fontOverride, align }
 function renderSignature(ctx, chars, mediansMap, opts) {
   const o = opts || {};
-  const styleId = o.styleId || 'yibi';
-  const cfg = STYLES[styleId] || STYLES.yibi;
+  const styleId = o.styleId || 'zhimangxing';
+  const cfg = STYLES[styleId] || STYLES[zhimangxing];
   const ink = o.ink || '#191716';
   const thickness = o.thickness || 1;
-  // 字体：优先用选择器覆盖的字体，否则用流派默认
   const useFamily = o.fontOverride || cfg.family;
   const total = chars.length;
+  if (!total) return { placements: [], hasSwash: false, styleId: styleId };
 
-  const padX = 14;
-  const padY = 10;
+  const padX = 16;
+  const padY = 12;
   const usableW = W - padX * 2;
   const usableH = H - padY * 2;
 
-  // ---------- 1. 基准字号（用 measureText 实测，不靠估算） ----------
-  // 之前用固定的 0.90 墨迹比估算，但榜书等粗壮字体实际墨迹可达 1.0~1.1 倍字号，
-  // 再乘 scaleX（1.3~1.7）就会溢出画布。改为逐个 measureText 实测。
-  const probe = 100;
-  const inkRatios = chars.map((ch) => {
-    ctx.save();
-    ctx.font = fontByFamily(probe, useFamily);
-    const w = ctx.measureText(ch).width / probe;
-    ctx.restore();
-    // 兜底：中文字符典型宽度约 1.0，取不到时用 1.0
-    return w > 0.1 ? w : 1.0;
+  // ---------- 1. 逐字实测墨迹尺寸 ----------
+  const PROBE = 200;
+  const metrics = chars.map(function (ch) {
+    return measureGlyph(ctx, ch, useFamily, PROBE);
   });
 
-  // 每字占据的横向单位 = perChar × 实测墨迹比 × scaleX
-  // 注意：倾斜会让字的上下边在水平方向产生额外偏移（= 字高 × tan(倾斜角)），
-  // 这个偏移必须计入总宽，否则两侧会溢出画布
-  const shearAbs = Math.abs(Math.tan((cfg.slant * Math.PI) / 180));
-  let sumUnits = 0;
-  for (let i = 0; i < total; i++) {
-    const mul = cfg.perChar[Math.min(i, cfg.perChar.length - 1)] || 1;
-    // 字宽 + 倾斜造成的水平投影增量（字高 ≈ 字号 × scaleY）
-    const shearExtra = mul * cfg.scaleY * shearAbs;
-    sumUnits += mul * inkRatios[i] * cfg.scaleX + shearExtra;
-  }
-  const avgUnit = sumUnits / total;
-  sumUnits += cfg.gap * avgUnit * (total - 1);
+  // ---------- 2. 目标字高（统一） ----------
+  // 所有字最终墨迹高度一致 = targetH
+  // 受画布高度约束，并留出倾斜带来的额外竖直空间需求
+  const slantRad = (cfg.slant * Math.PI) / 180;
+  const shearAbs = Math.abs(Math.tan(slantRad));
+  // 倾斜会让字高在竖直方向不变，但宽度增加；这里只需控制高度
+  let targetH = usableH;
 
-  // 宽度约束
-  let baseSize = usableW / Math.max(sumUnits, 0.1);
-  // 高度约束：字高 = size × scaleY × 墨迹高比(≈1.0)，再留 rise 造成的额外高度
-  const riseTotal = Math.abs(cfg.rise) * H * (total - 1);
-  const heightAvail = Math.max(usableH - riseTotal, usableH * 0.55);
-  const byHeight = heightAvail / Math.max(cfg.scaleY, 0.1);
-  baseSize = Math.min(baseSize, byHeight);
-
-  // ---------- 2. 逐字排布 ----------
-  const sizes = [];
-  for (let i = 0; i < total; i++) {
-    sizes.push(baseSize * (cfg.perChar[Math.min(i, cfg.perChar.length - 1)] || 1));
-  }
-  const charW = sizes.map((s, i) => {
-    // 视觉占位宽 = 字宽 + 倾斜投影增量
-    return s * inkRatios[i] * cfg.scaleX + s * cfg.scaleY * shearAbs;
+  // ---------- 3. 由目标高度反推每字字号 ----------
+  // size_i = targetH / ratioH_i  → 每个字墨迹高度都等于 targetH
+  const sizes = metrics.map(function (m) {
+    return targetH / Math.max(m.ratioH, 0.1);
   });
-  const gapPx = cfg.gap * (baseSize * inkRatios[0] * cfg.scaleX);
-  const totalW = charW.reduce((a, b) => a + b, 0) + gapPx * (total - 1);
 
-  // 垂直基准：签名整体居中
-  const baseY = H / 2;
+  // ---------- 4. 计算总宽（含横拉纵压与倾斜投影） ----------
+  // 横向：字宽 × scaleX + 字高 × tan(倾斜)
+  const charW = metrics.map(function (m, i) {
+    const s = sizes[i];
+    return s * m.ratioW * cfg.scaleX + s * m.ratioH * shearAbs;
+  });
+
+  let totalW = charW.reduce(function (a, b) { return a + b; }, 0);
+  // 字距按平均字宽的比例
+  const avgW = totalW / total;
+  const gapPx = cfg.gap * avgW;
+  totalW += gapPx * (total - 1);
+
+  // ---------- 5. 若超宽，等比缩小 ----------
+  if (totalW > usableW) {
+    const k = usableW / totalW;
+    for (let i = 0; i < total; i++) {
+      sizes[i] *= k;
+      charW[i] *= k;
+    }
+    totalW *= k;
+    targetH *= k;
+  }
+
+  // ---------- 6. 统一基线排布 ----------
+  // 所有字共用一条基线，中心对齐画布
+  const startX = padX + (usableW - totalW) / 2;
+  const baselineY = H / 2 + (targetH * cfg.scaleY) / 2;
+
   const placements = [];
-  let cursor = padX + (usableW - totalW) / 2;
+  let cursor = startX;
   for (let i = 0; i < total; i++) {
-    // 逐字上升（整体居中，上升量以中间字为基准对称分布）
-    const rise = H * cfg.rise * (i - (total - 1) / 2);
     placements.push({
       ch: chars[i],
-      x: cursor + charW[i] / 2,
-      y: baseY - rise,
+      x: cursor + charW[i] / 2,          // 字的视觉中心 X
+      baselineY: baselineY,               // 统一基线
       size: sizes[i],
-      rot: 0,
+      matrix: {
+        a: cfg.scaleX,
+        d: cfg.scaleY,
+        c: Math.tan(slantRad),
+      },
     });
     cursor += charW[i] + gapPx;
   }
 
-  // ---------- 3. 画字（应用签名式变换） ----------
-  // 注意：transform 会累积到当前矩阵，每个字必须 save/restore 成对出现
+  // ---------- 7. 绘制 ----------
   ctx.save();
   try {
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = 'alphabetic';
 
-    placements.forEach((p) => {
+    for (let i = 0; i < total; i++) {
+      const p = placements[i];
       ctx.save();
       try {
-        ctx.translate(p.x, p.y);
-        // 签名式变换矩阵：先横拉纵压，再倾斜
-        // transform(a, b, c, d, e, f):
-        //   x' = a*x + c*y + e
-        //   y' = b*x + d*y + f
-        const a = cfg.scaleX;
-        const d = cfg.scaleY;
-        const cVal = Math.tan((cfg.slant * Math.PI) / 180); // 水平倾斜
-        ctx.transform(a, 0, cVal, d, 0, 0);
+        // 平移到该字中心（水平居中）与统一基线
+        ctx.translate(p.x, p.baselineY);
+        // 应用横拉纵压 + 统一倾斜
+        ctx.transform(p.matrix.a, 0, p.matrix.c, p.matrix.d, 0, 0);
 
         ctx.font = fontByFamily(Math.round(p.size), useFamily);
-        // 墨影
-        ctx.shadowColor = 'rgba(50,36,20,.22)';
-        ctx.shadowBlur = 3;
-        ctx.shadowOffsetY = 1.5;
+
+        // 轻微墨影，增加宣纸质感
+        ctx.shadowColor = 'rgba(50,36,20,.18)';
+        ctx.shadowBlur = 2.5;
+        ctx.shadowOffsetY = 1.2;
         ctx.fillText(p.ch, 0, 0);
         ctx.shadowColor = 'transparent';
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
       } finally {
-        // 必须恢复：否则 transform 会累积到后续所有绘制
         ctx.restore();
       }
-    });
+    }
   } finally {
     ctx.restore();
   }
 
-  // ---------- 4. 甩尾：已禁用 ----------
-  // 原因：甩尾是从末字右缘独立画的一条线，不与字形笔画连笔，
-  // 视觉上就是一根悬空的横线，非常假（用户反馈「每个字体后面都有一个横」）。
-  //
-  // 真正的签名甩尾需要字体本身自带收笔延伸（商业签名字体的特性），
-  // 靠后处理画线无法模拟。保留参数结构以便将来换用签名字体时重启。
-  const hasSwash = false;
-
-  return { placements, hasSwash, styleId };
+  return { placements: placements, hasSwash: false, styleId: styleId };
 }
 
-module.exports = { renderSignature, paintTaperedLine, STYLES, FONT_FAMILIES, W, H };
+module.exports = {
+  renderSignature,
+  paintTaperedLine,
+  measureGlyph,
+  STYLES,
+  FONT_FAMILIES,
+  W,
+  H,
+};

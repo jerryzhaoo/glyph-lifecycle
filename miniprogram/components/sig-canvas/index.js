@@ -224,13 +224,9 @@ Component({
       const chars = Array.from(dName);
       const style = SIGNATURE_STYLES.find((s) => s.id === this.data.styleId) || SIGNATURE_STYLES[0];
       const paper = PAPER_THEMES.find((p) => p.id === this.data.paperId) || PAPER_THEMES[0];
-      const placements = buildPlacements(style.id, chars, this.data.compact, this.data.strokeThickness);
-      const flourish = buildFlourish(style.id, placements, this.data.strokeThickness, style.strokeWeightRatio || 1);
-      flourish.mainCmds = parsePath(flourish.mainD);
-      flourish.feibaiCmds = flourish.feibaiD ? parsePath(flourish.feibaiD) : null;
 
-      this._placements = placements;
-      this._flourish = flourish;
+      // 旧连笔引擎（buildPlacements / buildFlourish / 硬编码 SVG 守护线）已废弃，
+      // 现由 signatureStylesRenderer.renderSignature 基于真实字体字形渲染。
       this._chars = chars;
       this._fontClass = style.fontClass;
       this.setData({
@@ -238,7 +234,7 @@ Component({
         paper,
         displayName: dName,
         sealText: dName.length >= 2 ? dName.slice(-2) : dName,
-        flourish: { name: flourish.name, strokeW: flourish.strokeW },
+        flourish: { name: '', strokeW: 0 },
         viewMode: 'masterpiece',
         progress: 1,
         isPlaying: false,
@@ -445,107 +441,11 @@ Component({
       ctx.restore();
     },
 
-    // 教学模式：用笔顺 medians 逐笔书写 + 连笔 progressive
+    // 教学模式：已停用
+    // 原实现依赖笔顺 medians（strokeData，331 KB），该数据为省体积已移除；
+    // showTutorialDeck 已关闭（计划做成 VIP 功能，届时需重新引入笔顺数据）。
     drawTeaching() {
-      const ctx = this._ctx;
-      if (!ctx || !this._placements || !this._flourish) return;
-      const s = this._sx, sy = this._sy;
-      ctx.save();
-      ctx.scale(s, sy);
-      ctx.clearRect(0, 0, W, H);
-      const ink = this.inkHex();
-      const progress = this.data.progress;
-
-      // 朱砂描红底稿
-      if (this.data.showTracingGuide && progress < 0.995) {
-        ctx.save();
-        ctx.globalAlpha = 0.18;
-        ctx.fillStyle = '#C83C23';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        this._placements.forEach((pl) => {
-          ctx.save();
-          ctx.translate(pl.cx, pl.cy);
-          ctx.rotate((pl.rotateDeg * Math.PI) / 180);
-          ctx.font = this.fontStr(pl.fontSize, pl.char);
-          ctx.fillText(pl.char, 0, 0);
-          ctx.restore();
-        });
-        ctx.restore();
-      }
-
-      // 计算每一笔的折线（映射到字位框）
-      const strokes = this.buildStrokeLines();
-      const totalStrokes = strokes.reduce((a, st) => a + st.pts.length, 0) || 1;
-      const charTotal = Math.max(1, Math.floor(totalStrokes * CHAR_PHASE));
-      const upto = Math.floor(Math.min(progress / CHAR_PHASE, 1) * charTotal);
-
-      let curChar = this.data.curChar;
-      let curNo = this.data.curStrokeNo;
-      let done = 0;
-      ctx.strokeStyle = ink;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      let tip = null;
-
-      for (const st of strokes) {
-        for (let k = 0; k < st.pts.length; k++) {
-          if (done >= upto) { tip = st.pts[k]; break; }
-          if (k === 0) {
-            ctx.beginPath();
-            ctx.lineWidth = st.width;
-            ctx.moveTo(st.pts[0].x, st.pts[0].y);
-            curChar = st.char;
-            curNo = st.no;
-          } else {
-            ctx.lineTo(st.pts[k].x, st.pts[k].y);
-          }
-          if (k === st.pts.length - 1) ctx.stroke();
-          done++;
-        }
-        if (tip) break;
-      }
-
-      // 连笔阶段
-      const f = this._flourish;
-      if (progress > CHAR_PHASE) {
-        const fp = (progress - CHAR_PHASE) / (1 - CHAR_PHASE);
-        ctx.lineWidth = f.strokeW;
-        const n = 260;
-        const pts = f.mainPts || (f.mainPts = samplePath(f.mainCmds, n));
-        const count = Math.floor(fp * n);
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i <= count; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
-        tip = pts[count] || tip;
-        curChar = '收锋';
-        curNo = 0;
-      }
-
-      // 笔尖
-      if (tip && progress < 0.995) {
-        ctx.fillStyle = 'rgba(200,60,35,.24)';
-        ctx.beginPath();
-        ctx.arc(tip.x, tip.y, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#C83C23';
-        ctx.beginPath();
-        ctx.moveTo(tip.x, tip.y);
-        ctx.lineTo(tip.x + 7, tip.y - 15);
-        ctx.lineTo(tip.x + 12, tip.y - 11);
-        ctx.closePath();
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(tip.x, tip.y, 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (curChar !== this.data.curChar || curNo !== this.data.curStrokeNo) {
-        this.setData({ curChar, curStrokeNo: curNo });
-      }
-      this.drawWatermark(ctx, this.data.paperId === 'xuanhei');
-      ctx.restore();
+      this.drawMasterpiece();
     },
 
     // 将 medians (1024 空间) 映射到每个字的排布框

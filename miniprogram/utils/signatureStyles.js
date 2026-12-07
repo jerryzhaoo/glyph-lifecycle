@@ -1,11 +1,16 @@
 // ==================== 艺术签字体与几何配置（4 款） ====================
 //
 // 4 款字体覆盖完整 578 字符集（121 姓氏 + 445 名字用字），任何名字都能渲染。
-// 取舍：字符覆盖完整优先于字体数量
-//   （6 款时字符集只能到 297 字，常见名字会缺字变方块）
+//
+// 几何参数原则（重写版，解决「大小不一、有斜有正、高低不平」）：
+//   1. 只保留三个参数：scaleX（横拉）、scaleY（纵压）、slant（倾斜）、gap（字距）
+//   2. **去掉 rise（逐字上下起伏）** —— 之前字高低不平的根源
+//   3. **去掉 perChar（逐字大小系数）** —— 之前大小离谱的根源
+//   4. 倾斜角统一收敛到 -4° ~ -9°（之前 -11° ~ -19° 太斜）
+//   5. 每个字的实际字号由渲染器按「统一墨迹高度」反推，不靠系数
 //
 // 字体来源：FreeFronts 免费商用字体库 + Google Fonts
-// 体积：4 款子集化后 base64 合计 1340 KB，全部内嵌主包（总 1961 KB / 2048 KB）
+// 体积：4 款子集化后 base64 合计 1340 KB，全部内嵌主包（总 1958 KB / 2048 KB）
 
 const W = 340;
 const H = 165;
@@ -22,50 +27,38 @@ const STYLES = {
   // 芝麻行：行书流畅，温和
   zhimangxing: {
     family: 'ZhiMangXing',
-    scaleX: 1.08,
-    scaleY: 0.92,
-    slant: -11,
-    gap: -0.10,
-    rise: 0.03,
-    perChar: [1.02, 1.00, 1.01, 1.00],
-    swash: { len: 0.80, lift: 0.09, width: 0.042, curve: 0.05 },
-    note: '晋韵流风 · 清朗俊逸',
+    scaleX: 1.04,
+    scaleY: 0.96,
+    slant: -6,
+    gap: -0.06,
+    note: '行云流水 · 清朗俊逸',
   },
   // 柳尖毛草：连笔签名感最强
   liujianmaocao: {
     family: 'LiuJianMaoCao',
-    scaleX: 1.14,
-    scaleY: 0.90,
-    slant: -13,
-    gap: -0.18,
-    rise: 0.05,
-    perChar: [1.10, 0.97, 1.03, 1.00],
-    swash: { len: 1.10, lift: 0.13, width: 0.055, curve: 0.04 },
-    note: '首字统摄 · 龙尾回环',
+    scaleX: 1.06,
+    scaleY: 0.95,
+    slant: -7,
+    gap: -0.10,
+    note: '连笔潇洒 · 一气呵成',
   },
-  // 鸿雷拙书简体：古拙放纵
+  // 鸿雷拙书简体：古拙放纵（字体本身就很张扬，参数要收敛）
   hlzhuoshu: {
     family: 'HLZhuoShu',
-    scaleX: 1.22,
-    scaleY: 0.84,
-    slant: -19,
-    gap: -0.28,
-    rise: -0.02,
-    perChar: [1.14, 0.94, 1.08, 1.00],
-    swash: { len: 1.28, lift: 0.20, width: 0.062, curve: 0.09 },
-    note: '九曲游龙 · 飞墨缠绕',
+    scaleX: 1.02,
+    scaleY: 0.97,
+    slant: -5,
+    gap: -0.05,
+    note: '古拙放纵 · 手写随性',
   },
-  // 演示夏行楷：骨力凌厉
+  // 演示夏行楷：骨力凌厉（字体本身端正，可略增横拉）
   ysxiaxing: {
     family: 'YSXiaXing',
-    scaleX: 1.10,
-    scaleY: 0.88,
-    slant: -16,
-    gap: -0.14,
-    rise: 0.09,
-    perChar: [1.06, 0.98, 1.04, 1.00],
-    swash: { len: 1.35, lift: 0.18, width: 0.048, curve: 0.02 },
-    note: '18° 仰角 · 破空长剑',
+    scaleX: 1.08,
+    scaleY: 0.95,
+    slant: -8,
+    gap: -0.08,
+    note: '骨力遒劲 · 锋棱分明',
   },
 };
 
