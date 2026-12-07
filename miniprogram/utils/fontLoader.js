@@ -36,7 +36,9 @@ function loadFont(family) {
     return Promise.resolve(false);
   }
 
-  const path = '../../subpackages/' + meta.pkg + '/fonts/' + family + '.js';
+  // 路径相对当前文件（miniprogram/utils/fontLoader.js）
+  // → ../subpackages/<pkg>/fonts/<family>.js
+  const path = '../subpackages/' + meta.pkg + '/fonts/' + family + '.js';
 
   const p = new Promise((resolve) => {
     // require.async：跨分包异步加载，微信 2.11.2+ 支持

@@ -29,37 +29,43 @@
     {
       "root": "subpackages/sig-a",
       "name": "sig-a",
-      "pages": []
+      "pages": ["pages/placeholder/index"]
     },
     {
       "root": "subpackages/sig-b",
       "name": "sig-b",
-      "pages": []
+      "pages": ["pages/placeholder/index"]
     },
     {
       "root": "subpackages/sig-c",
       "name": "sig-c",
-      "pages": []
+      "pages": ["pages/placeholder/index"]
     },
     {
       "root": "subpackages/sig-d",
       "name": "sig-d",
-      "pages": []
+      "pages": ["pages/placeholder/index"]
     },
     {
       "root": "subpackages/sig-e",
       "name": "sig-e",
-      "pages": []
+      "pages": ["pages/placeholder/index"]
     }
   ],
   "preloadRule": {
     "pages/signature/signature": {
       "network": "all",
-      "packages": ["sig-a", "sig-b", "sig-c", "sig-d", "sig-e"]
+      "packages": [
+        "subpackages/sig-a",
+        "subpackages/sig-b",
+        "subpackages/sig-c",
+        "subpackages/sig-d",
+        "subpackages/sig-e"
+      ]
     },
     "pages/home/home": {
       "network": "wifi",
-      "packages": ["sig-a"]
+      "packages": ["subpackages/sig-a"]
     }
   },
   "sitemapLocation": "sitemap.json",

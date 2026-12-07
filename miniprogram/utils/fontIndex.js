@@ -1,5 +1,5 @@
-// 艺术签字体索引（自动生成）
-// 19 款免费商用字体分装在 6 个分包中，按需加载
+// 艺术签字体索引（自动生成，勿手改）
+// 扫描 subpackages/*/fonts 目录生成，19 款免费商用字体分装 5 个分包
 module.exports = [
   {
     "family": "FotoBangShu",
@@ -14,6 +14,12 @@ module.exports = [
     "pkg": "sig-a"
   },
   {
+    "family": "HLXingShu",
+    "cn": "鸿雷行书简体",
+    "desc": "行书·流畅潇洒",
+    "pkg": "sig-b"
+  },
+  {
     "family": "YSQiuHong",
     "cn": "演示秋鸿楷",
     "desc": "楷书·疏朗",
@@ -26,15 +32,9 @@ module.exports = [
     "pkg": "sig-b"
   },
   {
-    "family": "HLXingShu",
-    "cn": "鸿雷行书简体",
-    "desc": "行书·流畅潇洒",
-    "pkg": "sig-b"
-  },
-  {
-    "family": "YSXiaXing",
-    "cn": "演示夏行楷",
-    "desc": "行楷·灵动",
+    "family": "XinHuo",
+    "cn": "中华薪火体",
+    "desc": "厚重有力",
     "pkg": "sig-c"
   },
   {
@@ -44,21 +44,15 @@ module.exports = [
     "pkg": "sig-c"
   },
   {
-    "family": "XinHuo",
-    "cn": "中华薪火体",
-    "desc": "厚重有力",
+    "family": "YSXiaXing",
+    "cn": "演示夏行楷",
+    "desc": "行楷·灵动",
     "pkg": "sig-c"
   },
   {
-    "family": "YFFeiYun",
-    "cn": "云峰飞云体",
-    "desc": "飞白·狂放",
-    "pkg": "sig-d"
-  },
-  {
-    "family": "ShouShu",
-    "cn": "手书体",
-    "desc": "手写·随意自然",
+    "family": "AliDaoLi",
+    "cn": "阿里妈妈刀隶体",
+    "desc": "隶书·刀刻感",
     "pkg": "sig-d"
   },
   {
@@ -74,21 +68,33 @@ module.exports = [
     "pkg": "sig-d"
   },
   {
-    "family": "AliDaoLi",
-    "cn": "阿里妈妈刀隶体",
-    "desc": "隶书·刀刻感",
+    "family": "ShouShu",
+    "cn": "手书体",
+    "desc": "手写·随意自然",
     "pkg": "sig-d"
   },
   {
-    "family": "YFHanChan",
-    "cn": "云峰寒蝉体",
-    "desc": "清瘦有锋",
-    "pkg": "sig-e"
+    "family": "YFFeiYun",
+    "cn": "云峰飞云体",
+    "desc": "飞白·狂放",
+    "pkg": "sig-d"
   },
   {
     "family": "AliDongFang",
     "cn": "阿里妈妈东方大楷",
     "desc": "大楷·端庄厚重",
+    "pkg": "sig-e"
+  },
+  {
+    "family": "FeiHuaSong",
+    "cn": "飞花宋体",
+    "desc": "宋体·清丽",
+    "pkg": "sig-e"
+  },
+  {
+    "family": "HouZunSong",
+    "cn": "猴尊宋体",
+    "desc": "宋体·骨力",
     "pkg": "sig-e"
   },
   {
@@ -104,15 +110,9 @@ module.exports = [
     "pkg": "sig-e"
   },
   {
-    "family": "FeiHuaSong",
-    "cn": "飞花宋体",
-    "desc": "宋体·清丽",
-    "pkg": "sig-e"
-  },
-  {
-    "family": "HouZunSong",
-    "cn": "猴尊宋体",
-    "desc": "宋体·骨力",
+    "family": "YFHanChan",
+    "cn": "云峰寒蝉体",
+    "desc": "清瘦有锋",
     "pkg": "sig-e"
   }
 ];
