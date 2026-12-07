@@ -1,70 +1,57 @@
-// ==================== 艺术签字体与几何配置（4 款） ====================
+// ==================== 艺术签字体与几何配置（3 款签名字体） ====================
 //
-// 目标：4 款字体在画布上视觉大小一致。
+// 字体清单（用户已获授权）：
+//   经典个性签名   叶根友疾风体    116 KB  一笔连笔签名 —— 真正的「一笔签」
+//   Aa温柔         汉美胡同        215 KB  自然手写
+//   阿美手写       FlexiFont       177 KB  手写楷意
 //
-// 关键概念：visualScale（视觉倍率）
-//   不同字体的「字面率」差异很大 —— 有的字几乎填满 em 框，有的偏空。
-//   实测 33 个常用字的平均墨迹高比：
-//     演示夏行楷   0.792  （字面率偏低，显得小）
-//     芝麻行       0.810  （字面率偏低）
-//     柳尖毛草     0.919  （字面率高，显得大）
-//     鸿雷拙书简体  ~0.95  （字面率最高，最显大，且笔画粗）
+// 为什么换掉之前的 4 款书法字体：
+//   之前的柳尖毛草/芝麻行等属于「书法字帖字体」，每个字独立成型，
+//   实测 GSUB 连字表 = 0，没有任何跨字连笔结构，做不出「一笔签」。
+//   签名字体是专门为签名设计的，字形自带连笔与收笔延伸。
 //
-//   因此用 visualScale 补偿：字面率低的放大，高的缩小。
-//   基准 0.88，倍率 = 0.88 / 字面率（限制在 0.88 ~ 1.15）
-//
-// 其余参数：
-//   scaleX  横拉强度（1.0 保持字形原比例）
-//   slant   倾斜角（-4°~-5°，收敛过，之前 -19° 太歪）
-//   gap     字距（负值让字紧咬成一体，签名本该如此）
+// 几何参数极简化：
+//   签名字体本身已经设计好了字形比例和连笔，
+//   不需要横拉/倾斜/缩放这些「人工签名感」补偿，那样反而破坏设计。
+//   scaleX = 1.0, slant = 0, gap 轻微收紧即可。
 
 const W = 340;
 const H = 165;
 
 const FONT_LIST = [
-  { family: 'ZhiMangXing', cn: '芝麻行', desc: '行书·流畅潇洒' },
-  { family: 'LiuJianMaoCao', cn: '柳尖毛草', desc: '毛草·连笔签名' },
-  { family: 'HLZhuoShu', cn: '鸿雷拙书简体', desc: '古拙手写' },
-  { family: 'YSXiaXing', cn: '演示夏行楷', desc: '行楷·灵动' },
+  { family: 'JingDianSign', cn: '经典个性签名', desc: '一笔连笔 · 签名首选' },
+  { family: 'WenRou', cn: 'Aa温柔', desc: '自然手写 · 温润流畅' },
+  { family: 'AMei', cn: '阿美手写', desc: '手写楷意 · 端正清楚' },
 ];
 
 // key = nameData 的 style.id
 const STYLES = {
-  // 芝麻行：字面率 0.810，偏低 → 放大补偿
-  zhimangxing: {
-    family: 'ZhiMangXing',
-    visualScale: 1.08,
+  // 经典个性签名：一笔连笔，字形本身已是签名，不做任何变形
+  jingdiansign: {
+    family: 'JingDianSign',
+    visualScale: 1.00,
     scaleX: 1.00,
-    slant: -4,
-    gap: -0.38,
-    note: '行云流水 · 清朗俊逸',
+    slant: 0,
+    gap: -0.10,
+    note: '一笔连笔 · 气脉贯通',
   },
-  // 柳尖毛草：字面率 0.919，偏高 → 缩小补偿
-  liujianmaocao: {
-    family: 'LiuJianMaoCao',
-    visualScale: 0.96,
+  // Aa温柔：自然手写，字距稍松
+  wenrou: {
+    family: 'WenRou',
+    visualScale: 1.00,
     scaleX: 1.00,
-    slant: -5,
-    gap: -0.38,
-    note: '连笔潇洒 · 一气呵成',
+    slant: 0,
+    gap: -0.06,
+    note: '温润流畅 · 自然洒脱',
   },
-  // 鸿雷拙书简体：字面率最高（~0.95）且笔画粗，最显大 → 缩小最多
-  hlzhuoshu: {
-    family: 'HLZhuoShu',
-    visualScale: 0.90,
+  // 阿美手写：楷意端正
+  amei: {
+    family: 'AMei',
+    visualScale: 1.00,
     scaleX: 1.00,
-    slant: -4,
-    gap: -0.36,
-    note: '古拙放纵 · 手写随性',
-  },
-  // 演示夏行楷：字面率 0.792，最低 → 放大最多
-  ysxiaxing: {
-    family: 'YSXiaXing',
-    visualScale: 1.11,
-    scaleX: 1.00,
-    slant: -5,
-    gap: -0.42,
-    note: '骨力遒劲 · 锋棱分明',
+    slant: 0,
+    gap: -0.05,
+    note: '手写楷意 · 端正清朗',
   },
 };
 

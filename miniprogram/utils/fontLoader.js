@@ -1,32 +1,25 @@
-// ==================== 艺术签字体加载（4 款，全部内嵌主包） ====================
+// ==================== 艺术签字体加载（3 款签名字体） ====================
 //
-// 内嵌 4 款，覆盖完整 578 字符集（121 姓氏 + 445 名字用字 + 示例名 + 数字）：
-//   芝麻行         ZhiMangXing    243 KB  行书·流畅潇洒
-//   柳尖毛草       LiuJianMaoCao  247 KB  毛草·连笔签名
-//   鸿雷拙书简体   HLZhuoShu      347 KB  古拙手写
-//   演示夏行楷     YSXiaXing      503 KB  行楷·灵动
-//   合计 1340 KB，主包 1961 KB / 2048 KB
+// 3 款字体全部内嵌主包 utils/fontData/（578 字子集，合计 508 KB）：
+//   经典个性签名  JingDianSign  116 KB  叶根友疾风体，一笔连笔签名
+//   Aa温柔        WenRou        215 KB  汉美胡同，自然手写
+//   阿美手写      AMei          177 KB  FlexiFont，手写楷意
 //
-// 取舍说明：字符覆盖完整优先于字体数量。
-// 6 款字体时字符集只能压到 297 字，用户输入常见名字会缺字变方块；
-// 4 款字体可覆盖全部字库用字，任何名字都能正常渲染。
-//
-// 关键实现：
-//   1. 顶层 require（函数内 require 微信静态分析会漏打包）
+// 关键实现要点（前几轮踩过的坑）：
+//   1. 顶层 require —— 函数体内的 require 微信静态分析会漏打包
 //   2. base64 → 二进制 → 写本地文件 → loadFontFace 用 wxfile:// 路径
-//      （大体积 Data URL 在 JS→渲染层传输时会被截断，静默失败）
+//      （大体积 Data URL 直接传给 loadFontFace 会在 JS→渲染层传输时截断，
+//        表现为静默失败：既不 success 也不 fail）
 //   3. 本地文件失败时回退 Data URL
 
-const FONT_ZHIMANGXING = require('./fontData/ZhiMangXing.js');
-const FONT_LIUJIANMAOCAO = require('./fontData/LiuJianMaoCao.js');
-const FONT_HLZHUOSHU = require('./fontData/HLZhuoShu.js');
-const FONT_YSXIAXING = require('./fontData/YSXiaXing.js');
+const FONT_JINGDIANSIGN = require('./fontData/JingDianSign.js');
+const FONT_WENROU = require('./fontData/WenRou.js');
+const FONT_AMEI = require('./fontData/AMei.js');
 
 const FONTS = {
-  ZhiMangXing: FONT_ZHIMANGXING,
-  LiuJianMaoCao: FONT_LIUJIANMAOCAO,
-  HLZhuoShu: FONT_HLZHUOSHU,
-  YSXiaXing: FONT_YSXIAXING,
+  JingDianSign: FONT_JINGDIANSIGN,
+  WenRou: FONT_WENROU,
+  AMei: FONT_AMEI,
 };
 
 const loaded = {};
