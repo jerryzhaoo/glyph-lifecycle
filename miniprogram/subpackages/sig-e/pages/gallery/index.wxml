@@ -1,0 +1,31 @@
+<view class="gp">
+  <view class="gp-head">
+    <view class="gp-back" bindtap="back">‹ 返回</view>
+    <text class="gp-title">字体预览</text>
+  </view>
+
+  <!-- 预览画布 -->
+  <view class="gp-canvas-wrap">
+    <canvas type="2d" id="gallery" class="gp-canvas"></canvas>
+    <view wx:if="{{msg}}" class="gp-msg">{{msg}}</view>
+  </view>
+
+  <text class="gp-name">「{{name}}」</text>
+
+  <!-- 字体列表 -->
+  <scroll-view scroll-y class="gp-list">
+    <view wx:for="{{fontList}}" wx:key="family"
+      class="gp-item {{current === item.family ? 'on' : ''}}"
+      bindtap="pickFont" data-family="{{item.family}}">
+      <view class="gp-item-main">
+        <text class="gp-item-name">{{item.cn}}</text>
+        <text class="gp-item-desc">{{item.desc}}</text>
+      </view>
+      <text wx:if="{{current === item.family}}" class="gp-check">✓ 预览中</text>
+    </view>
+  </scroll-view>
+
+  <view class="gp-foot">
+    <view class="gp-use" bindtap="useThis">使用这个字体</view>
+  </view>
+</view>

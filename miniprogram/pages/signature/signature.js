@@ -72,6 +72,18 @@ Page({
   onShow() {
     this.refresh();
     if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().setData({ selected: 2 });
+
+    // 从字体预览页返回时，接收选中的字体
+    const g = getApp().globalData;
+    if (g.selectedFontFamily && g.selectedFontFamily !== this.data.currentFontFamily) {
+      const family = g.selectedFontFamily;
+      g.selectedFontFamily = '';
+      this.setData({
+        currentFontFamily: family,
+        currentFontName: this.fontNameOf(family) || '跟随流派',
+        replayKey: this.data.replayKey + 1,
+      });
+    }
   },
 
   refresh() {
@@ -178,6 +190,7 @@ Page({
   },
 
   // ---------- 字体选择器 ----------
+  // 方案：跳转到分包内的字体预览页（分包内可直接 require 字体，无跨包问题）
   fontNameOf(family) {
     for (let i = 0; i < FONT_LIST.length; i++) {
       if (FONT_LIST[i].family === family) return FONT_LIST[i].cn;
@@ -186,14 +199,21 @@ Page({
   },
 
   openFontPicker() {
-    // 打开时把当前流派的字体也标出来
-    const styleCfg = STYLES[this.data.styleId];
-    const family = this.data.currentFontFamily || (styleCfg ? styleCfg.family : '');
-    this.setData({
-      fontPickerOpen: true,
-      currentFontFamily: family,
-      currentFontName: this.fontNameOf(family) || '跟随流派',
+    // 默认进第一个分包（sig-a）的预览页
+    const pkg = this.data.currentFontFamily
+      ? (this.pkgOf(this.data.currentFontFamily) || 'sig-a')
+      : 'sig-a';
+    wx.navigateTo({
+      url: '/subpackages/' + pkg + '/pages/gallery/index?name=' +
+        encodeURIComponent(this.data.sigNameInput || '林疏影'),
     });
+  },
+
+  pkgOf(family) {
+    for (let i = 0; i < FONT_LIST.length; i++) {
+      if (FONT_LIST[i].family === family) return FONT_LIST[i].pkg;
+    }
+    return '';
   },
 
   closeFontPicker() {

@@ -29,27 +29,32 @@
     {
       "root": "subpackages/sig-a",
       "name": "sig-a",
-      "pages": ["pages/placeholder/index"]
+      "pages": ["pages/gallery/index"],
+      "entry": "fonts/index.js"
     },
     {
       "root": "subpackages/sig-b",
       "name": "sig-b",
-      "pages": ["pages/placeholder/index"]
+      "pages": ["pages/gallery/index"],
+      "entry": "fonts/index.js"
     },
     {
       "root": "subpackages/sig-c",
       "name": "sig-c",
-      "pages": ["pages/placeholder/index"]
+      "pages": ["pages/gallery/index"],
+      "entry": "fonts/index.js"
     },
     {
       "root": "subpackages/sig-d",
       "name": "sig-d",
-      "pages": ["pages/placeholder/index"]
+      "pages": ["pages/gallery/index"],
+      "entry": "fonts/index.js"
     },
     {
       "root": "subpackages/sig-e",
       "name": "sig-e",
-      "pages": ["pages/placeholder/index"]
+      "pages": ["pages/gallery/index"],
+      "entry": "fonts/index.js"
     }
   ],
   "preloadRule": {
@@ -62,10 +67,6 @@
         "subpackages/sig-d",
         "subpackages/sig-e"
       ]
-    },
-    "pages/home/home": {
-      "network": "wifi",
-      "packages": ["subpackages/sig-a"]
     }
   },
   "sitemapLocation": "sitemap.json",
