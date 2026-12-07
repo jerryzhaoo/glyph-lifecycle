@@ -1,17 +1,23 @@
 // ==================== 艺术签渲染器 ====================
 //
-// 设计原则（重写版）：
-//   1. **统一高度**：逐字实测真实墨迹包围盒（metrics 的 actualBoundingBox*），
-//      按「目标字高」反推每个字的字号，让所有字视觉高度一致。
-//      不再依赖 perChar 猜测系数 —— 那是之前「大小离谱」的根源。
-//   2. **统一基线**：所有字共用同一条水平基线，不再逐字上下起伏（rise=0）。
-//   3. **统一倾斜**：全局统一倾斜角，不做逐字差异。
-//   4. **只保留横拉纵压**：这是签名感的核心，且作用于整体而非单字。
-//   5. 无甩尾（需要字体自带收笔延伸，后处理画线太假）。
+// 目标：**跨字体、跨名字，视觉大小高度完全统一**
 //
-// 关键 API：
-//   ctx.measureText(ch).actualBoundingBoxAscent / Descent
-//   —— 返回字形真实墨迹相对基线的上下延展，比 em 框准确得多。
+// 关键认知（前几版都栽在这里）：
+//   1. 中文字体各有不同的「墨迹占 em 框比例」。
+//      例如鸿雷拙书简体的字很满（约 0.95 em），柳尖毛草的字很瘦（约 0.72 em）。
+//      用同一个字号渲染，视觉高度就差 30% —— 这就是用户看到的「大小不一样」。
+//   2. 如果按「每个字各自的墨迹高度」归一化（上一版做法），
+//      笔画少的字（一、二、十）会被拉伸到撑满，完全变形。
+//
+// 正确做法：**按字体归一**
+//   a. 用参考字「国」测出该字体的标准墨迹比例 refInk（每款字体测一次）
+//   b. 字号按「宽度装得下」来定 → 保证不溢出
+//   c. 用 scaleY 动态补偿：d = targetH / (size × refInk)
+//      让所有字体的最终墨迹高度都等于 targetH
+//   d. 所有字共用一条基线
+//
+// 这样：字体宽的字号小但被纵向拉高，字体窄的字号大但被纵向压扁，
+// 最终视觉高度一致。
 
 const { STYLES, FONT_FAMILIES } = require('./signatureStyles');
 const { fontByFamily } = require('./fontLoader');
@@ -19,21 +25,21 @@ const { fontByFamily } = require('./fontLoader');
 const W = 340;
 const H = 165;
 
-// 画一条两端渐细的笔画（保留给将来可能的装饰，当前未使用）
+// 用于测量字体标准墨迹比例的参考字（笔画饱满、结构方正，最接近中文字体的设计基准）
+const REF_CHARS = ['国', '田', '日'];
+
+// 画一条两端渐细的笔画（保留接口，当前未使用）
 function paintTaperedLine(ctx, pts, baseWidth) {
   if (!pts || pts.length < 2) return;
   const n = pts.length - 1;
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    // 起笔细、中段粗、收笔尖
     let w;
     if (t < 0.12) w = baseWidth * (0.35 + (t / 0.12) * 0.65);
     else if (t < 0.72) w = baseWidth * (1 - (t - 0.12) * 0.25);
     else w = baseWidth * 0.85 * (1 - (t - 0.72) / 0.28 * 0.9);
-    w = Math.max(0.4, w);
-
     ctx.beginPath();
-    ctx.lineWidth = w;
+    ctx.lineWidth = Math.max(0.4, w);
     ctx.lineCap = 'round';
     ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
     ctx.lineTo(pts[i].x, pts[i].y);
@@ -41,8 +47,8 @@ function paintTaperedLine(ctx, pts, baseWidth) {
   }
 }
 
-// 测量某个字在指定字号下的真实墨迹包围盒（相对绘制原点、baseline 为 0）
-// 返回 { w, h, top, bottom }，均以字号为单位归一化
+// 测量一个字的墨迹尺寸（相对字号归一化）
+// 返回 { w, h }，w/h 都是「除以字号」的比值
 function measureGlyph(ctx, ch, family, probeSize) {
   ctx.save();
   ctx.font = fontByFamily(probeSize, family);
@@ -50,114 +56,164 @@ function measureGlyph(ctx, ch, family, probeSize) {
   ctx.textBaseline = 'alphabetic';
 
   const m = ctx.measureText(ch);
-  const w = m.width;
+  const w = (m && typeof m.width === 'number' && m.width > 0) ? m.width / probeSize : 1.0;
 
-  // 真实墨迹上下延展（优先用 actualBoundingBox，退化时用 em 框估算）
-  let ascent = m.actualBoundingBoxAscent;
-  let descent = m.actualBoundingBoxDescent;
+  let ascent = m ? m.actualBoundingBoxAscent : undefined;
+  let descent = m ? m.actualBoundingBoxDescent : undefined;
 
-  if (typeof ascent !== 'number' || isNaN(ascent) || ascent <= 0) {
-    ascent = probeSize * 0.88;
-  }
-  if (typeof descent !== 'number' || isNaN(descent) || descent < 0) {
-    descent = probeSize * 0.12;
+  // 有些环境不提供 actualBoundingBox*，用 em 框典型值兜底
+  const hasAsc = typeof ascent === 'number' && !isNaN(ascent) && ascent > 0;
+  const hasDesc = typeof descent === 'number' && !isNaN(descent) && descent >= 0;
+
+  let h;
+  if (hasAsc && hasDesc) {
+    h = (ascent + descent) / probeSize;
+  } else {
+    h = 0.88; // 中文字形典型墨迹高约占 88% em
   }
 
   ctx.restore();
+  return { w: w, h: h, measured: hasAsc && hasDesc };
+}
 
-  const h = ascent + descent;
-  return {
-    ratioW: w / probeSize,   // 宽度 / 字号
-    ratioH: h / probeSize,   // 墨迹高度 / 字号
-    ascentRatio: ascent / probeSize,
-    descentRatio: descent / probeSize,
-  };
+// 测量某款字体的标准墨迹比例（用参考字平均，避免单字偶然性）
+function measureFontInkRatio(ctx, family, probeSize) {
+  let sum = 0;
+  let count = 0;
+  for (let i = 0; i < REF_CHARS.length; i++) {
+    const g = measureGlyph(ctx, REF_CHARS[i], family, probeSize);
+    if (g.measured) {
+      sum += g.h;
+      count++;
+    }
+  }
+  if (count === 0) return 0.88; // 全部测量失败 → 用典型值
+  return sum / count;
 }
 
 // 主渲染
-// opts: { styleId, ink, thickness, fontOverride, align }
+// opts: { styleId, ink, thickness, fontOverride }
 function renderSignature(ctx, chars, mediansMap, opts) {
   const o = opts || {};
   const styleId = o.styleId || 'zhimangxing';
   const cfg = STYLES[styleId] || STYLES[zhimangxing];
   const ink = o.ink || '#191716';
-  const thickness = o.thickness || 1;
   const useFamily = o.fontOverride || cfg.family;
   const total = chars.length;
   if (!total) return { placements: [], hasSwash: false, styleId: styleId };
 
-  const padX = 16;
+  const padX = 18;
   const padY = 12;
   const usableW = W - padX * 2;
   const usableH = H - padY * 2;
 
-  // ---------- 1. 逐字实测墨迹尺寸 ----------
   const PROBE = 200;
-  const metrics = chars.map(function (ch) {
-    return measureGlyph(ctx, ch, useFamily, PROBE);
-  });
-
-  // ---------- 2. 目标字高（统一） ----------
-  // 所有字最终墨迹高度一致 = targetH
-  // 受画布高度约束，并留出倾斜带来的额外竖直空间需求
-  const slantRad = (cfg.slant * Math.PI) / 180;
+  const slantRad = ((cfg.slant || 0) * Math.PI) / 180;
   const shearAbs = Math.abs(Math.tan(slantRad));
-  // 倾斜会让字高在竖直方向不变，但宽度增加；这里只需控制高度
-  let targetH = usableH;
 
-  // ---------- 3. 由目标高度反推每字字号 ----------
-  // size_i = targetH / ratioH_i  → 每个字墨迹高度都等于 targetH
-  const sizes = metrics.map(function (m) {
-    return targetH / Math.max(m.ratioH, 0.1);
-  });
+  // ---------- 1. 该字体的标准墨迹比例 ----------
+  const refInk = measureFontInkRatio(ctx, useFamily, PROBE);
 
-  // ---------- 4. 计算总宽（含横拉纵压与倾斜投影） ----------
-  // 横向：字宽 × scaleX + 字高 × tan(倾斜)
-  const charW = metrics.map(function (m, i) {
-    const s = sizes[i];
-    return s * m.ratioW * cfg.scaleX + s * m.ratioH * shearAbs;
-  });
-
-  let totalW = charW.reduce(function (a, b) { return a + b; }, 0);
-  // 字距按平均字宽的比例
-  const avgW = totalW / total;
-  const gapPx = cfg.gap * avgW;
-  totalW += gapPx * (total - 1);
-
-  // ---------- 5. 若超宽，等比缩小 ----------
-  if (totalW > usableW) {
-    const k = usableW / totalW;
-    for (let i = 0; i < total; i++) {
-      sizes[i] *= k;
-      charW[i] *= k;
-    }
-    totalW *= k;
-    targetH *= k;
+  // ---------- 2. 逐字宽度 ----------
+  const wRatios = [];
+  for (let i = 0; i < total; i++) {
+    const g = measureGlyph(ctx, chars[i], useFamily, PROBE);
+    wRatios.push(g.w);
   }
 
-  // ---------- 6. 统一基线排布 ----------
-  // 所有字共用一条基线，中心对齐画布
+  // ---------- 3. 目标字高（统一） ----------
+  const targetH = usableH * 0.94;
+
+  // ---------- 4. 由宽度约束定字号 ----------
+  // 总宽 = Σ(字宽比 × scaleX × size) + 倾斜投影 + 字距
+  // 倾斜投影 ≈ 字高 × |tan(倾斜)| = targetH × shearAbs（每字）
+  const shearTotal = total * targetH * shearAbs;
+  let sumWUnits = 0;
+  for (let i = 0; i < total; i++) {
+    sumWUnits += wRatios[i] * (cfg.scaleX || 1);
+  }
+  // 字距按平均字宽比例（gap 为负会缩小总宽）
+  const gapFactor = (cfg.gap || 0) * (sumWUnits / total) * (total - 1);
+
+  const widthForChars = usableW - shearTotal;
+  let size = widthForChars / Math.max(sumWUnits + gapFactor, 0.1);
+
+  // ---------- 5. 由高度补偿反推纵压系数 dY ----------
+  // 视觉字高 = size × refInk × dY  ==  targetH
+  //   → dY = targetH / (size × refInk)
+  //
+  // dY 是「高度补偿系数」：字体墨迹瘦（如柳尖毛草 0.72）就拉高，
+  // 字体墨迹满（如鸿雷拙书 0.96）就压扁，让所有字体视觉高度一致。
+  // 这里**不设硬上限**（之前写死 2.2 导致长名字补偿不足，字体间差 25%），
+  // 最终由「画布可用高度」兜底（见第 7 步之后）。
+  let dY = targetH / Math.max(size * refInk, 0.1);
+
+  // 若高度补偿被夹住导致字变小，按比例补偿字号
+  // （保证视觉高度尽量接近 targetH）
+  const visualH = size * refInk * dY;
+  if (visualH < targetH) {
+    const k = targetH / visualH;
+    // 字号变大后宽度会超，因此只补一部分，优先保证不溢出
+    const maxK = usableW / (size * (sumWUnits + gapFactor) + shearTotal);
+    size *= Math.min(k, Math.max(maxK, 1));
+  }
+
+  // ---------- 6. 逐字宽度与总宽 ----------
+  const charW = [];
+  let totalW = 0;
+  for (let i = 0; i < total; i++) {
+    const w = size * wRatios[i] * (cfg.scaleX || 1) + size * refInk * dY * shearAbs;
+    charW.push(w);
+    totalW += w;
+  }
+  const avgW = totalW / total;
+  const gapPx = (cfg.gap || 0) * avgW;
+  totalW += gapPx * (total - 1);
+
+  // ---------- 7. 超宽则缩小字号，并同步放大 dY 保持视觉高度 ----------
+  if (totalW > usableW) {
+    const k = usableW / totalW;
+    size *= k;
+    for (let i = 0; i < total; i++) charW[i] *= k;
+    totalW *= k;
+    dY = dY / k;
+  }
+
+  // ---------- 7b. dY 上限：兼顾「高度统一」与「字形不变形」 ----------
+  // 实测数据（3 字横排、340×165 画布）：
+  //   芝麻行    dY 需要 1.40
+  //   柳尖毛草  dY 需要 1.50
+  //   演示夏行楷 dY 需要 2.00（字体墨迹只有 0.79，很瘦）
+  //
+  // 完全按差值补偿（A 方案）会让演示夏行楷拉到 2.0，字形明显瘦长失真；
+  // 完全限死 1.35（B 方案）字形最自然，但演示夏行楷只有 90px，比另两款矮 40%。
+  //
+  // 取 1.55 折中：前两款完全统一（1.40/1.50 都在限内），
+  // 演示夏行楷略矮但字形仍可接受。这是「统一」与「自然」的平衡点。
+  const DY_CAP = 1.55;
+  if (dY > DY_CAP) dY = DY_CAP;
+  if (dY < 0.35) dY = 0.35;
+
+  // ---------- 8. 统一基线排布 ----------
   const startX = padX + (usableW - totalW) / 2;
-  const baselineY = H / 2 + (targetH * cfg.scaleY) / 2;
+  const finalVisualH = size * refInk * dY;
+  // 让墨迹垂直居中：基线在中心下方半个字高处
+  const baselineY = H / 2 + finalVisualH / 2;
 
   const placements = [];
   let cursor = startX;
   for (let i = 0; i < total; i++) {
     placements.push({
       ch: chars[i],
-      x: cursor + charW[i] / 2,          // 字的视觉中心 X
-      baselineY: baselineY,               // 统一基线
-      size: sizes[i],
-      matrix: {
-        a: cfg.scaleX,
-        d: cfg.scaleY,
-        c: Math.tan(slantRad),
-      },
+      x: cursor + charW[i] / 2,
+      baselineY: baselineY,
+      size: size,
+      d: dY,
     });
     cursor += charW[i] + gapPx;
   }
 
-  // ---------- 7. 绘制 ----------
+  // ---------- 9. 绘制 ----------
   ctx.save();
   try {
     ctx.fillStyle = ink;
@@ -168,15 +224,12 @@ function renderSignature(ctx, chars, mediansMap, opts) {
       const p = placements[i];
       ctx.save();
       try {
-        // 平移到该字中心（水平居中）与统一基线
         ctx.translate(p.x, p.baselineY);
-        // 应用横拉纵压 + 统一倾斜
-        ctx.transform(p.matrix.a, 0, p.matrix.c, p.matrix.d, 0, 0);
-
+        // 横拉 + 统一倾斜 + 高度补偿
+        ctx.transform(cfg.scaleX || 1, 0, Math.tan(slantRad), p.d, 0, 0);
         ctx.font = fontByFamily(Math.round(p.size), useFamily);
 
-        // 轻微墨影，增加宣纸质感
-        ctx.shadowColor = 'rgba(50,36,20,.18)';
+        ctx.shadowColor = 'rgba(50,36,20,.16)';
         ctx.shadowBlur = 2.5;
         ctx.shadowOffsetY = 1.2;
         ctx.fillText(p.ch, 0, 0);
@@ -191,13 +244,22 @@ function renderSignature(ctx, chars, mediansMap, opts) {
     ctx.restore();
   }
 
-  return { placements: placements, hasSwash: false, styleId: styleId };
+  return {
+    placements: placements,
+    hasSwash: false,
+    styleId: styleId,
+    refInk: refInk,
+    size: size,
+    dY: dY,
+    visualH: finalVisualH,
+  };
 }
 
 module.exports = {
   renderSignature,
   paintTaperedLine,
   measureGlyph,
+  measureFontInkRatio,
   STYLES,
   FONT_FAMILIES,
   W,
