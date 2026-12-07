@@ -1,6 +1,8 @@
 const { SIGNATURE_STYLES, PAPER_THEMES } = require('../../utils/nameData');
 const { iconsFor } = require('../../utils/icons');
 const { canvasFont } = require('../../utils/fonts');
+const { STYLES, FONT_LIST } = require('../../utils/signatureStyles');
+const fontLoader = require('../../utils/fontLoader');
 
 const IC = {
   red: iconsFor('#C83C23'), ink: iconsFor('#1C1917'), mute: iconsFor('#78716C'),
@@ -37,6 +39,13 @@ Page({
     styles: SIGNATURE_STYLES,
     papers: PAPER_THEMES,
     inks: Object.values(INK_COLOR_MAP),
+    // ---- 字体选择器（19 款免费商用字体逐个预览）----
+    fontPickerOpen: false,
+    fontList: FONT_LIST,
+    fontTotal: FONT_LIST.length,
+    currentFontFamily: '', // 当前生效的字体族（为空表示跟随流派）
+    currentFontName: '跟随流派',
+    fontLoading: '', // 正在加载的字体族
     // 教学控制
     teaching: false,
     playing: false,
@@ -156,7 +165,69 @@ Page({
   pickStyle(e) {
     const g = getApp().globalData;
     g.selectedStyleId = e.currentTarget.dataset.id;
-    this.setData({ styleId: g.selectedStyleId, replayKey: this.data.replayKey + 1, teaching: false });
+    // 选择流派时清空自定义字体，回到该流派的默认字体
+    const styleCfg = STYLES[g.selectedStyleId];
+    const fontName = this.fontNameOf(styleCfg ? styleCfg.family : '');
+    this.setData({
+      styleId: g.selectedStyleId,
+      replayKey: this.data.replayKey + 1,
+      teaching: false,
+      currentFontFamily: '',
+      currentFontName: fontName || '跟随流派',
+    });
+  },
+
+  // ---------- 字体选择器 ----------
+  fontNameOf(family) {
+    for (let i = 0; i < FONT_LIST.length; i++) {
+      if (FONT_LIST[i].family === family) return FONT_LIST[i].cn;
+    }
+    return '';
+  },
+
+  openFontPicker() {
+    // 打开时把当前流派的字体也标出来
+    const styleCfg = STYLES[this.data.styleId];
+    const family = this.data.currentFontFamily || (styleCfg ? styleCfg.family : '');
+    this.setData({
+      fontPickerOpen: true,
+      currentFontFamily: family,
+      currentFontName: this.fontNameOf(family) || '跟随流派',
+    });
+  },
+
+  closeFontPicker() {
+    this.setData({ fontPickerOpen: false, fontLoading: '' });
+  },
+
+  noop() {},
+
+  pickFont(e) {
+    const family = e.currentTarget.dataset.family;
+    const self = this;
+
+    if (family === this.data.currentFontFamily) {
+      this.closeFontPicker();
+      return;
+    }
+
+    this.setData({ fontLoading: family });
+
+    fontLoader.loadFont(family).then((ok) => {
+      if (!ok) {
+        self.setData({ fontLoading: '' });
+        self.toast('字体加载失败，请检查网络后重试');
+        return;
+      }
+      self.setData({
+        fontLoading: '',
+        fontPickerOpen: false,
+        currentFontFamily: family,
+        currentFontName: self.fontNameOf(family),
+        replayKey: self.data.replayKey + 1,
+      });
+      self.toast('已切换为「' + self.fontNameOf(family) + '」');
+    });
   },
   pickPaper(e) {
     const g = getApp().globalData;

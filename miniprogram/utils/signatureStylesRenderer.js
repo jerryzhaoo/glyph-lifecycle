@@ -42,13 +42,16 @@ function paintTaperedLine(ctx, pts, baseW) {
 
 // 主渲染
 // chars: 字符数组
-// opts: { styleId, ink, thickness }
+// opts: { styleId, ink, thickness, fontOverride }
+//   fontOverride: 指定字体族（来自字体选择器），为空则用流派的默认字体
 function renderSignature(ctx, chars, mediansMap, opts) {
   const o = opts || {};
   const styleId = o.styleId || 'yibi';
   const cfg = STYLES[styleId] || STYLES.yibi;
   const ink = o.ink || '#191716';
   const thickness = o.thickness || 1;
+  // 字体：优先用选择器覆盖的字体，否则用流派默认
+  const useFamily = o.fontOverride || cfg.family;
   const total = chars.length;
 
   const padX = 18;
@@ -118,7 +121,7 @@ function renderSignature(ctx, chars, mediansMap, opts) {
         const cVal = Math.tan((cfg.slant * Math.PI) / 180); // 水平倾斜
         ctx.transform(a, 0, cVal, d, 0, 0);
 
-        ctx.font = fontByFamily(Math.round(p.size), cfg.family);
+        ctx.font = fontByFamily(Math.round(p.size), useFamily);
         // 墨影
         ctx.shadowColor = 'rgba(50,36,20,.22)';
         ctx.shadowBlur = 3;

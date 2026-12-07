@@ -154,6 +154,8 @@ Component({
     showTracingGuide: { type: Boolean, value: true },
     hide: { type: null, value: false },
     showTutorial: { type: Boolean, value: true },
+    // 自定义字体族（为空则跟随流派的默认字体）
+    fontOverride: { type: String, value: '' },
   },
 
   data: {
@@ -198,6 +200,21 @@ Component({
         if (wx.nextTick) wx.nextTick(() => self.initCanvas());
         else setTimeout(() => self.initCanvas(), 0);
       }
+    },
+    fontOverride: function (family) {
+      // 字体选择器切换字体：加载后重绘
+      const self = this;
+      if (!family) {
+        this.initCanvas();
+        return;
+      }
+      if (fontLoader.isReady(family)) {
+        this.initCanvas();
+        return;
+      }
+      fontLoader.loadFont(family).then(() => {
+        self.initCanvas();
+      });
     },
   },
 
@@ -359,6 +376,7 @@ Component({
               styleId: this.data.styleId,
               ink: ink,
               thickness: this.data.strokeThickness,
+              fontOverride: this.data.fontOverride || '',
             }
           );
         } catch (e) {
