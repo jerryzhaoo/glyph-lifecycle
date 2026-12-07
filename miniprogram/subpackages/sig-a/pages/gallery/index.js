@@ -1,5 +1,6 @@
 // ==================== 字体预览页（分包内） ====================
-// 字体数据在本分包内，可直接 require，不依赖跨包加载。
+// 字体数据就在本分包，直接 require。渲染时把 base64 写入本地临时文件再加载，
+// 避免 844KB 的 Data URL 在 JS→渲染层传输时被截断（日志会报「数据传长度过长」）。
 const FONTS = require('../../fonts/index.js');
 const { STYLES, W, H } = require('../../../../utils/signatureStyles');
 const { renderSignature } = require('../../../../utils/signatureStylesRenderer');
@@ -11,6 +12,41 @@ const FONT_LIST = [
 const CN = {};
 FONT_LIST.forEach(function (f) { CN[f.family] = f.cn; });
 
+const fs = wx.getFileSystemManager();
+const DIR = wx.env.USER_DATA_PATH;
+
+// base64 → ArrayBuffer（微信基础库有全局 atob 时优先用，否则手动解）
+function b64ToBuffer(b64) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const map = {};
+  for (let i = 0; i < chars.length; i++) map[chars[i]] = i;
+
+  // 去掉 data:font/woff2;base64, 前缀
+  const comma = b64.indexOf(',');
+  const pure = comma >= 0 ? b64.slice(comma + 1) : b64;
+
+  let len = pure.length;
+  let pad = 0;
+  if (pure[len - 1] === '=') pad++;
+  if (pure[len - 2] === '=') pad++;
+  const outLen = (len * 3) / 4 - pad;
+  const buf = new ArrayBuffer(outLen);
+  const view = new Uint8Array(buf);
+
+  let p = 0;
+  for (let i = 0; i < len; i += 4) {
+    const c0 = map[pure[i]] || 0;
+    const c1 = map[pure[i + 1]] || 0;
+    const c2 = map[pure[i + 2]] || 0;
+    const c3 = map[pure[i + 3]] || 0;
+    const n = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
+    if (p < outLen) view[p++] = (n >> 16) & 0xff;
+    if (p < outLen) view[p++] = (n >> 8) & 0xff;
+    if (p < outLen) view[p++] = n & 0xff;
+  }
+  return buf;
+}
+
 Page({
   data: {
     fontList: FONT_LIST,
@@ -19,6 +55,7 @@ Page({
     name: '林疏影',
     msg: '',
     ready: false,
+    debug: '',
   },
 
   onLoad(query) {
@@ -31,22 +68,18 @@ Page({
       }
     }
     const family = (query && query.font) || FONT_LIST[0].family;
-    this.setData({
-      current: family,
-      cn: CN[family] || family,
-      name: name,
-    });
+    this.setData({ current: family, cn: CN[family] || family, name: name });
   },
 
   onReady() {
     const self = this;
-    // 等布局稳定后再取 canvas 节点
-    setTimeout(function () { self.prepare(); }, 150);
+    setTimeout(function () { self.prepare(); }, 200);
   },
 
   pickFont(e) {
     const family = e.currentTarget.dataset.family;
-    this.setData({ current: family, cn: CN[family] || family, msg: '', ready: false });
+    if (family === this.data.current && this.data.ready) return;
+    this.setData({ current: family, cn: CN[family] || family, msg: '', ready: false, debug: '' });
     this.prepare();
   },
 
@@ -58,22 +91,61 @@ Page({
       this.setData({ msg: '字体数据缺失：' + family });
       return;
     }
-    this.setData({ msg: '正在注册字体（' + Math.round(data.length / 1024) + 'KB）…' });
 
+    const kb = Math.round(data.length / 1024);
+    this.setData({ msg: '处理字体（' + kb + 'KB）…' });
+
+    // 先画出来（用系统字体），保证画布不空
+    this.draw();
+
+    try {
+      const buf = b64ToBuffer(data);
+      const path = DIR + '/' + family + '.woff2';
+      fs.writeFileSync(path, buf, 'binary');
+      const sizeKb = Math.round(buf.byteLength / 1024);
+      this.setData({ debug: '已写入本地文件 ' + sizeKb + 'KB' });
+
+      wx.loadFontFace({
+        global: true,
+        scopes: ['webview', 'native'],
+        family: family,
+        source: 'url("' + path + '")',
+        success: () => {
+          this.setData({ msg: '', debug: '本地文件加载成功（' + sizeKb + 'KB）' });
+          this.draw();
+        },
+        fail: (err) => {
+          const em = (err && err.errMsg) ? err.errMsg : '';
+          this.setData({
+            msg: '本地文件加载失败：' + em,
+            debug: '回退到 Data URL 方式',
+          });
+          this.tryDataUrl(family, data);
+        },
+      });
+    } catch (e) {
+      this.setData({ msg: '写文件异常：' + (e && e.message ? e.message : '') });
+      this.tryDataUrl(family, data);
+    }
+  },
+
+  tryDataUrl(family, data) {
+    const self = this;
     wx.loadFontFace({
       global: true,
       scopes: ['webview', 'native'],
       family: family,
       source: 'url("' + data + '")',
       success: function () {
-        self.setData({ msg: '' });
+        self.setData({ msg: '', debug: self.data.debug + ' · Data URL 成功' });
         self.draw();
       },
       fail: function (err) {
-        const kb = Math.round(data.length / 1024);
-        self.setData({ msg: '字体注册失败（' + kb + 'KB）：' + (err && err.errMsg ? err.errMsg : '') });
-        // 即使字体没注册成功，也用系统字体画出来，至少能看到排版
-        self.draw();
+        const em = err && err.errMsg ? err.errMsg : '';
+        self.setData({
+          msg: '字体加载失败：' + em + '（已用系统字体显示排版）',
+          debug: self.data.debug + ' · Data URL 也失败',
+        });
       },
     });
   },
@@ -88,14 +160,12 @@ Page({
       }
       const canvas = res[0].node;
       const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2;
-      // 兜底：如果容器尺寸为 0，用屏幕宽度推算
       let cssW = res[0].width;
       let cssH = res[0].height;
       if (!cssW || !cssH) {
         const info = wx.getWindowInfo ? wx.getWindowInfo() : { windowWidth: 375 };
         cssW = info.windowWidth - 48;
-        cssH = cssW * (H / W);
-        self.setData({ msg: '容器尺寸为 0，已用兜底尺寸' });
+        cssH = Math.round(cssW * (H / W));
       }
 
       canvas.width = Math.round(cssW * dpr);
@@ -119,7 +189,6 @@ Page({
           fontOverride: self.data.current,
         });
       } catch (e) {
-        // 兜底：逐字居中
         ctx.fillStyle = '#191716';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';

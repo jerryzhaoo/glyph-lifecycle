@@ -24,9 +24,14 @@
 }
 .gp-canvas { width: 100%; height: 100%; display: block; }
 .gp-msg {
-  position: absolute; left: 0; right: 0; bottom: 0;
+  position: absolute; left: 0; right: 0; top: 0;
   background: rgba(200,60,35,.88); color: #FAF6EE;
   font-size: 20rpx; padding: 10rpx 16rpx;
+}
+.gp-debug {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: rgba(28,25,23,.72); color: #E5B869;
+  font-size: 18rpx; padding: 8rpx 16rpx;
 }
 
 .gp-name { display: block; text-align: center; font-size: 24rpx; color: #78716C; margin: 16rpx 0; }

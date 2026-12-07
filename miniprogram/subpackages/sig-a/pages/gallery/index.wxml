@@ -7,6 +7,7 @@
   <view class="gp-canvas-wrap">
     <canvas type="2d" id="gallery" class="gp-canvas"></canvas>
     <view wx:if="{{msg}}" class="gp-msg">{{msg}}</view>
+    <view wx:if="{{debug}}" class="gp-debug">{{debug}}</view>
   </view>
 
   <text class="gp-name">「{{name}}」· {{cn}}</text>
