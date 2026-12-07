@@ -219,33 +219,6 @@ Page({
 
   noop() {},
 
-  pickFont(e) {
-    const family = e.currentTarget.dataset.family;
-    const self = this;
-
-    if (family === this.data.currentFontFamily) {
-      this.closeFontPicker();
-      return;
-    }
-
-    this.setData({ fontLoading: family });
-
-    fontLoader.loadFont(family).then((ok) => {
-      if (!ok) {
-        self.setData({ fontLoading: '' });
-        self.toast('字体加载失败，请检查网络后重试');
-        return;
-      }
-      self.setData({
-        fontLoading: '',
-        fontPickerOpen: false,
-        currentFontFamily: family,
-        currentFontName: self.fontNameOf(family),
-        replayKey: self.data.replayKey + 1,
-      });
-      self.toast('已切换为「' + self.fontNameOf(family) + '」');
-    });
-  },
   pickPaper(e) {
     const g = getApp().globalData;
     g.selectedPaperId = e.currentTarget.dataset.id;

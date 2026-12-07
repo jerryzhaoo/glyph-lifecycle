@@ -30,10 +30,12 @@ const savedNameItems = wx.getStorageSync('savedNameItems') || [];
 
 App({
   onLaunch() {
-    // 艺术签字体分装在 5 个分包里（19 款，共 8.4MB），按需加载。
-    // 这里先加载第一个包的字体（sig-a：榜书 + 佛系体），
-    // 保证首页展台首帧就能用真实字体渲染；其余在进入艺术签页时加载。
-    this.globalData.fontsReady = fontLoader.preloadPackage('sig-a');
+    // 主包内嵌 2 款字体（芝麻行、柳尖毛草），启动时预加载，保证首页展台首帧可用。
+    // 其余 4 款在分包里，主包拿不到，需在分包页面渲染。
+    this.globalData.fontsReady = Promise.all([
+      fontLoader.loadMainFont('ZhiMangXing'),
+      fontLoader.loadMainFont('LiuJianMaoCao'),
+    ]);
   },
   globalData: {
     surname: '林',

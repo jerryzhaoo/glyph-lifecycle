@@ -212,9 +212,14 @@ Component({
         this.initCanvas();
         return;
       }
-      fontLoader.loadFont(family).then(() => {
-        self.initCanvas();
-      });
+      // 只有主包内嵌的字体能在这里加载；其余在分包里，回退系统宋体
+      if (fontLoader.isMainFont(family)) {
+        fontLoader.loadMainFont(family).then(() => {
+          self.initCanvas();
+        });
+      } else {
+        this.initCanvas();
+      }
     },
   },
 
