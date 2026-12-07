@@ -1,9 +1,7 @@
-// ==================== 字体预览页（分包内） ====================
-// 字体数据就在本分包，直接 require。渲染时把 base64 写入本地临时文件再加载，
-// 避免 844KB 的 Data URL 在 JS→渲染层传输时被截断（日志会报「数据传长度过长」）。
+// ==================== 字体预览页（分包内，纯 WXML 渲染） ====================
+// 不依赖 canvas：wx.loadFontFace 注册后，直接用 font-family 在 WXML 里引用。
+// 这样彻底避开 canvas 2d 的降级、dpr、位图尺寸、数据传输等问题。
 const FONTS = require('../../fonts/index.js');
-const { STYLES, W, H } = require('../../../../utils/signatureStyles');
-const { renderSignature } = require('../../../../utils/signatureStylesRenderer');
 
 const FONT_LIST = [
   { family: 'FotoBangShu', cn: '仓耳周珂正大榜书', desc: '榜书·粗壮有锋芒' },
@@ -15,21 +13,20 @@ FONT_LIST.forEach(function (f) { CN[f.family] = f.cn; });
 const fs = wx.getFileSystemManager();
 const DIR = wx.env.USER_DATA_PATH;
 
-// base64 → ArrayBuffer（微信基础库有全局 atob 时优先用，否则手动解）
+// base64 → ArrayBuffer（小程序环境不保证有全局 atob，手动解）
 function b64ToBuffer(b64) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   const map = {};
   for (let i = 0; i < chars.length; i++) map[chars[i]] = i;
 
-  // 去掉 data:font/woff2;base64, 前缀
   const comma = b64.indexOf(',');
   const pure = comma >= 0 ? b64.slice(comma + 1) : b64;
 
-  let len = pure.length;
+  const len = pure.length;
   let pad = 0;
   if (pure[len - 1] === '=') pad++;
   if (pure[len - 2] === '=') pad++;
-  const outLen = (len * 3) / 4 - pad;
+  const outLen = Math.floor((len * 3) / 4) - pad;
   const buf = new ArrayBuffer(outLen);
   const view = new Uint8Array(buf);
 
@@ -53,10 +50,14 @@ Page({
     current: '',
     cn: '',
     name: '林疏影',
-    msg: '',
-    ready: false,
-    debug: '',
-    canvasStyle: '',
+    chars: [],
+    // 是否已成功注册字体（true 时 WXML 用真实字体族，否则回退宋体）
+    fontReady: false,
+    status: '',
+    errMsg: '',
+    loadedFamilies: {},
+    // 预览区内联字体样式（WXML 的 style 里不放三元表达式）
+    previewStyle: "font-family: 'Songti SC', serif;",
   },
 
   onLoad(query) {
@@ -69,148 +70,109 @@ Page({
       }
     }
     const family = (query && query.font) || FONT_LIST[0].family;
-    this.setData({ current: family, cn: CN[family] || family, name: name });
+    const chars = Array.from(name);
+    this.setData({
+      current: family,
+      cn: CN[family] || family,
+      name: name,
+      chars: chars,
+    });
   },
 
   onReady() {
-    const self = this;
-    setTimeout(function () { self.prepare(); }, 200);
+    this.apply(this.data.current);
   },
 
   pickFont(e) {
     const family = e.currentTarget.dataset.family;
-    if (family === this.data.current && this.data.ready) return;
-    this.setData({ current: family, cn: CN[family] || family, msg: '', ready: false, debug: '' });
-    this.prepare();
+    if (family === this.data.current && this.data.fontReady) return;
+    this.setData({
+      current: family,
+      cn: CN[family] || family,
+      fontReady: false,
+      errMsg: '',
+      status: '正在加载…',
+      previewStyle: this.buildStyle(family, false),
+    });
+    this.apply(family);
   },
 
-  prepare() {
-    const self = this;
-    const family = this.data.current;
+  // 生成预览区字体样式：字体就绪时用真实字体族，否则回退宋体
+  buildStyle(family, ready) {
+    if (ready) {
+      return "font-family: '" + family + "', 'Songti SC', 'STSong', serif;";
+    }
+    return "font-family: 'Songti SC', 'STSong', serif;";
+  },
+
+  // 加载并注册字体，成功后 WXML 立刻用新字体族渲染
+  apply(family) {
     const data = FONTS[family];
     if (!data) {
-      this.setData({ msg: '字体数据缺失：' + family });
+      this.setData({ errMsg: '字体数据缺失：' + family, status: '' });
+      return;
+    }
+
+    // 已注册过就直接用
+    if (this.data.loadedFamilies[family]) {
+      this.setData({
+        fontReady: true,
+        status: '字体已就绪',
+        errMsg: '',
+        previewStyle: this.buildStyle(family, true),
+      });
       return;
     }
 
     const kb = Math.round(data.length / 1024);
-    this.setData({ msg: '处理字体（' + kb + 'KB）…' });
+    this.setData({ status: '正在写入字体文件（' + kb + 'KB）…' });
 
-    // 先画出来（用系统字体），保证画布不空
-    this.draw();
-
+    const path = DIR + '/' + family + '.woff2';
     try {
       const buf = b64ToBuffer(data);
-      const path = DIR + '/' + family + '.woff2';
       fs.writeFileSync(path, buf, 'binary');
-      const sizeKb = Math.round(buf.byteLength / 1024);
-      this.setData({ debug: '已写入本地文件 ' + sizeKb + 'KB' });
-
-      wx.loadFontFace({
-        global: true,
-        scopes: ['webview', 'native'],
-        family: family,
-        source: 'url("' + path + '")',
-        success: () => {
-          this.setData({ msg: '', debug: '本地文件加载成功（' + sizeKb + 'KB）' });
-          this.draw();
-        },
-        fail: (err) => {
-          const em = (err && err.errMsg) ? err.errMsg : '';
-          this.setData({
-            msg: '本地文件加载失败：' + em,
-            debug: '回退到 Data URL 方式',
-          });
-          this.tryDataUrl(family, data);
-        },
-      });
+      this.setData({ status: '已写入 ' + Math.round(buf.byteLength / 1024) + 'KB，正在注册…' });
+      this.register(family, 'url("' + path + '")', data, kb);
     } catch (e) {
-      this.setData({ msg: '写文件异常：' + (e && e.message ? e.message : '') });
-      this.tryDataUrl(family, data);
+      this.setData({ errMsg: '写文件失败：' + (e && e.message ? e.message : '') });
+      // 回退 Data URL
+      this.register(family, 'url("' + data + '")', data, kb);
     }
   },
 
-  tryDataUrl(family, data) {
+  register(family, source, data, kb) {
     const self = this;
     wx.loadFontFace({
       global: true,
       scopes: ['webview', 'native'],
       family: family,
-      source: 'url("' + data + '")',
+      source: source,
       success: function () {
-        self.setData({ msg: '', debug: self.data.debug + ' · Data URL 成功' });
-        self.draw();
+        const loaded = self.data.loadedFamilies;
+        loaded[family] = true;
+        self.setData({
+          fontReady: true,
+          loadedFamilies: loaded,
+          status: '加载成功（' + kb + 'KB）',
+          errMsg: '',
+          previewStyle: self.buildStyle(family, true),
+        });
       },
       fail: function (err) {
-        const em = err && err.errMsg ? err.errMsg : '';
+        const em = (err && err.errMsg) ? err.errMsg : '未知错误';
+        // 本地文件失败时，尝试 Data URL 一次
+        if (source.indexOf('data:') < 0 && source.indexOf('.woff2') >= 0) {
+          self.setData({ status: '本地文件失败，改用 Data URL 重试…' });
+          self.register(family, 'url("' + data + '")', data, kb);
+          return;
+        }
         self.setData({
-          msg: '字体加载失败：' + em + '（已用系统字体显示排版）',
-          debug: self.data.debug + ' · Data URL 也失败',
+          fontReady: false,
+          errMsg: '字体注册失败：' + em,
+          status: '当前用系统宋体显示',
+          previewStyle: self.buildStyle(family, false),
         });
       },
-    });
-  },
-
-  draw() {
-    const self = this;
-    const q = wx.createSelectorQuery();
-    q.select('#gallery').fields({ node: true, size: true }).exec(function (res) {
-      if (!res || !res[0] || !res[0].node) {
-        self.setData({ msg: '画布节点获取失败' });
-        return;
-      }
-      const canvas = res[0].node;
-      const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2;
-      const win = wx.getWindowInfo ? wx.getWindowInfo() : { windowWidth: 375 };
-
-      // 宽度取容器实际宽度；高度严格按 340:165 等比推算，避免纵向拉伸
-      const cssW = res[0].width || Math.round(win.windowWidth - 24);
-      const cssH = Math.round(cssW * (H / W));
-
-      // 缓存已设过的高度，只在需要时才 setData（避免反复触发布局重排）
-      const styleH = 'height:' + cssH + 'px;';
-      if (self.data.canvasStyle !== styleH) {
-        self.setData({ canvasStyle: styleH });
-      }
-
-      // 位图尺寸只在变化时重设（反复重设会让原生画布重新叠到最上层）
-      const bw = Math.round(cssW * dpr);
-      const bh = Math.round(cssH * dpr);
-      if (canvas.width !== bw || canvas.height !== bh) {
-        canvas.width = bw;
-        canvas.height = bh;
-      }
-
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      ctx.clearRect(0, 0, cssW, cssH);
-      ctx.save();
-      ctx.scale(cssW / W, cssH / H);
-
-      ctx.fillStyle = '#FDFBF6';
-      ctx.fillRect(0, 0, W, H);
-
-      const chars = Array.from(self.data.name || '林疏影');
-      try {
-        renderSignature(ctx, chars, {}, {
-          styleId: 'yibi',
-          ink: '#191716',
-          thickness: 2,
-          fontOverride: self.data.current,
-        });
-      } catch (e) {
-        ctx.fillStyle = '#191716';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const size = Math.min((W - 40) / Math.max(chars.length, 1), H * 0.55);
-        for (let i = 0; i < chars.length; i++) {
-          ctx.font = Math.round(size) + 'px "' + self.data.current + '", serif';
-          ctx.fillText(chars[i], 20 + (W - 40) * ((i + 0.5) / chars.length), H / 2);
-        }
-      }
-      ctx.restore();
-      self.setData({ ready: true });
     });
   },
 

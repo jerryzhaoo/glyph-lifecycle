@@ -4,14 +4,15 @@
     <text class="gp-title">字体预览</text>
   </view>
 
-  <!-- 画布：容器不能有 overflow:hidden / border-radius，
-       否则 canvas 2d 会降级为原生图层，内容浮到最上层并错位遮挡导航栏 -->
-  <view class="gp-canvas-box">
-    <canvas type="2d" id="gallery" class="gp-canvas" style="{{canvasStyle}}"></canvas>
+  <!-- 预览区：用 font-family 直接渲染，不依赖 canvas -->
+  <view class="gp-preview" style="{{previewStyle}}">
+    <text class="gp-char" wx:for="{{chars}}" wx:key="index">{{item}}</text>
   </view>
 
-  <view wx:if="{{msg}}" class="gp-msg">{{msg}}</view>
-  <view wx:if="{{debug}}" class="gp-debug">{{debug}}</view>
+  <view class="gp-bar">
+    <text wx:if="{{status}}" class="gp-status">{{status}}</text>
+    <text wx:if="{{errMsg}}" class="gp-err">{{errMsg}}</text>
+  </view>
 
   <text class="gp-name">「{{name}}」· {{cn}}</text>
 

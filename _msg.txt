@@ -1,0 +1,28 @@
+refactor(艺术签): 预览页彻底放弃 canvas，改用 WXML text + font-family
+
+用户反馈：又空白了，日志仍报「数据传输长度过长」。
+
+不再继续在 canvas 上打补丁。根本性的简化：
+wx.loadFontFace 注册的字体可以直接在 WXML 的 font-family 里引用，
+完全不需要 canvas。
+
+预览页改为：
+  view style=previewStyle
+    text 字 / text 字 / ...
+
+字体就绪 -> previewStyle 换成真实字体族，立即显示该字体字形
+字体失败 -> 回退宋体，并把失败原因显示在页面上
+
+这样彻底绕开：
+- canvas 2d 同层渲染降级（overflow/border-radius 触发）
+- dpr / setTransform / 位图尺寸与 CSS 尺寸不一致
+- 大 base64 经 webview 传输被截断
+- 画布空白的各种成因
+
+保留的部分：
+- base64 转二进制再写本地文件，用 wxfile 路径加载（上轮已验证成功 613KB）
+- 本地文件失败时回退 Data URL
+- 加载状态与失败原因实时显示在页面上
+
+代价：预览是并排单字，不是完整签名排版。
+但这一版的目的就是让用户看清 19 款字体各自的字形长什么样。
