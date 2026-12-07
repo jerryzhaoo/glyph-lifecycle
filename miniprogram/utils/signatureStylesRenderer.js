@@ -149,48 +149,53 @@ function renderSignature(ctx, chars, mediansMap, opts) {
     wRatios.push(g.w);
   }
 
-  // ---------- 3. 目标字高（统一） ----------
-  const targetH = usableH * 0.94;
-
-  // ---------- 4. 由宽度约束定字号 ----------
-  // 总宽 = Σ(字宽比 × scaleX × size) + 倾斜投影 + 字距
-  // 倾斜投影 ≈ 字高 × |tan(倾斜)| = targetH × shearAbs（每字）
-  const shearTotal = total * targetH * shearAbs;
-  let sumWUnits = 0;
-  for (let i = 0; i < total; i++) {
-    sumWUnits += wRatios[i] * (cfg.scaleX || 1);
-  }
-  // 字距按平均字宽比例（gap 为负会缩小总宽）
-  const gapFactor = (cfg.gap || 0) * (sumWUnits / total) * (total - 1);
-
-  const widthForChars = usableW - shearTotal;
-  let size = widthForChars / Math.max(sumWUnits + gapFactor, 0.1);
-
-  // ---------- 5. 由高度补偿反推纵压系数 dY ----------
-  // 视觉字高 = size × refInk × dY  ==  targetH
-  //   → dY = targetH / (size × refInk)
+  // ---------- 3. 字号：取「宽度约束」与「高度约束」的较小值 ----------
   //
-  // dY 是「高度补偿系数」：字体墨迹瘦（如柳尖毛草 0.72）就拉高，
-  // 字体墨迹满（如鸿雷拙书 0.96）就压扁，让所有字体视觉高度一致。
-  // 这里**不设硬上限**（之前写死 2.2 导致长名字补偿不足，字体间差 25%），
-  // 最终由「画布可用高度」兜底（见第 7 步之后）。
-  let dY = targetH / Math.max(size * refInk, 0.1);
+  // 这是最关键的一步。之前错在**先强行指定字高**，再反推字号，
+  // 导致字被撑满整个画布、还拉长压到印章。
+  //
+  // 正确逻辑：字是方的，3 个汉字横排必然受宽度限制。
+  //   - 宽度约束：size <= 可用宽度 / (Σ字宽比 × scaleX + 字距)
+  //   - 高度约束：size <= 可用高度 / 墨迹高比
+  // 两者取小，字宽高就不会矛盾，dY 也接近 1.0（不变形）。
 
-  // 若高度补偿被夹住导致字变小，按比例补偿字号
-  // （保证视觉高度尽量接近 targetH）
-  const visualH = size * refInk * dY;
-  if (visualH < targetH) {
-    const k = targetH / visualH;
-    // 字号变大后宽度会超，因此只补一部分，优先保证不溢出
-    const maxK = usableW / (size * (sumWUnits + gapFactor) + shearTotal);
-    size *= Math.min(k, Math.max(maxK, 1));
+  // 高度留白：上方要避开「字生字灭」标签，右侧要避开右下角印章
+  const usableH2 = H - padY * 2 - 10;
+
+  // 内容区留白：字不要顶满整个画布，四周留出呼吸空间
+  //   0.82 是实测比较舒服的比例 —— 之前的 1.00 让字压到标签和印章
+  const CONTENT_SCALE = 0.82;
+  const contentW = usableW * CONTENT_SCALE;
+  const contentH = usableH2 * CONTENT_SCALE;
+
+  // (a) 宽度约束
+  let sumWUnits = 0;
+  for (let k = 0; k < total; k++) {
+    sumWUnits += wRatios[k] * (cfg.scaleX || 1);
   }
+  const gapFactor = (cfg.gap || 0) * (sumWUnits / total) * (total - 1);
+  const sizeByWidth = contentW / Math.max(sumWUnits + gapFactor + total * shearAbs * 0.8, 0.1);
 
-  // ---------- 6. 逐字宽度与总宽 ----------
+  // (b) 高度约束
+  const sizeByHeight = contentH / Math.max(refInk, 0.1);
+
+  // (c) 取较小值 —— 这样字一定装得下，且不会被拉伸
+  let size = Math.min(sizeByWidth, sizeByHeight);
+
+  // (d) dY 只在字体墨迹特别瘦时做轻微补偿（最多 1.2 倍），保持字形自然
+  const naturalH = size * refInk;
+  let dY = 1.0;
+  if (naturalH < contentH * 0.72) {
+    // 字偏小 → 轻微纵向补充，但不追求填满
+    dY = Math.min(1.2, (contentH * 0.72) / Math.max(naturalH, 0.1));
+  }
+  if (dY < 1.0) dY = 1.0;
+
+  // ---------- 4. 逐字宽度与总宽 ----------
   const charW = [];
   let totalW = 0;
-  for (let i = 0; i < total; i++) {
-    const w = size * wRatios[i] * (cfg.scaleX || 1) + size * refInk * dY * shearAbs;
+  for (let k = 0; k < total; k++) {
+    const w = size * wRatios[k] * (cfg.scaleX || 1) + size * refInk * dY * shearAbs;
     charW.push(w);
     totalW += w;
   }
@@ -198,29 +203,13 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   const gapPx = (cfg.gap || 0) * avgW;
   totalW += gapPx * (total - 1);
 
-  // ---------- 7. 超宽则缩小字号，并同步放大 dY 保持视觉高度 ----------
+  // ---------- 5. 若仍超宽，等比缩小（不动 dY，避免变形） ----------
   if (totalW > usableW) {
     const k = usableW / totalW;
     size *= k;
-    for (let i = 0; i < total; i++) charW[i] *= k;
+    for (let m = 0; m < total; m++) charW[m] *= k;
     totalW *= k;
-    dY = dY / k;
   }
-
-  // ---------- 7b. dY 上限：兼顾「高度统一」与「字形不变形」 ----------
-  // 实测数据（3 字横排、340×165 画布）：
-  //   芝麻行    dY 需要 1.40
-  //   柳尖毛草  dY 需要 1.50
-  //   演示夏行楷 dY 需要 2.00（字体墨迹只有 0.79，很瘦）
-  //
-  // 完全按差值补偿（A 方案）会让演示夏行楷拉到 2.0，字形明显瘦长失真；
-  // 完全限死 1.35（B 方案）字形最自然，但演示夏行楷只有 90px，比另两款矮 40%。
-  //
-  // 取 1.55 折中：前两款完全统一（1.40/1.50 都在限内），
-  // 演示夏行楷略矮但字形仍可接受。这是「统一」与「自然」的平衡点。
-  const DY_CAP = 1.55;
-  if (dY > DY_CAP) dY = DY_CAP;
-  if (dY < 0.35) dY = 0.35;
 
   // ---------- 8. 统一基线排布 ----------
   const startX = padX + (usableW - totalW) / 2;
