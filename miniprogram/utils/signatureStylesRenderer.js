@@ -162,34 +162,13 @@ function renderSignature(ctx, chars, mediansMap, opts) {
     ctx.restore();
   }
 
-  // ---------- 4. 甩尾（签名标志性长横） ----------
-  let hasSwash = false;
-  const sw = cfg.swash;
-  if (sw && sw.len > 0.05 && placements.length) {
-    const last = placements[total - 1];
-    // 起点：末字右边缘、偏中下位置（模拟横画的收笔处）
-    const lastW = charW[total - 1];
-    const sx = last.x + lastW * 0.42;
-    const sy = last.y + last.size * cfg.scaleY * 0.10;
-
-    // 长度按字号缩放
-    const len = baseSize * sw.len * 2.2;
-    const lift = H * sw.lift;
-    const steps = 48;
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const px = sx + len * t;
-      // 上扬 + S 弧（更自然）
-      const py = sy - lift * Math.pow(t, 1.4) + Math.sin(Math.PI * t) * baseSize * sw.curve;
-      pts.push({ x: px, y: py });
-    }
-
-    const swashW = baseSize * sw.width * (0.85 + thickness * 0.15);
-    ctx.strokeStyle = ink;
-    paintTaperedLine(ctx, pts, swashW);
-    hasSwash = true;
-  }
+  // ---------- 4. 甩尾：已禁用 ----------
+  // 原因：甩尾是从末字右缘独立画的一条线，不与字形笔画连笔，
+  // 视觉上就是一根悬空的横线，非常假（用户反馈「每个字体后面都有一个横」）。
+  //
+  // 真正的签名甩尾需要字体本身自带收笔延伸（商业签名字体的特性），
+  // 靠后处理画线无法模拟。保留参数结构以便将来换用签名字体时重启。
+  const hasSwash = false;
 
   return { placements, hasSwash, styleId };
 }
