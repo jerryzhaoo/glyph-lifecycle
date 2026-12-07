@@ -247,8 +247,8 @@ Component({
       const self = this;
       this.initCanvas();
 
-      // 加载当前流派对应的字体（6 款全部内嵌主包）
-      const styleCfg = STYLES[this.data.styleId] || STYLES.zhimangxing;
+      // 加载当前样式对应的字体（3 款全部内嵌主包）
+      const styleCfg = STYLES[this.data.styleId] || STYLES[Object.keys(STYLES)[0]];
       const family = styleCfg && styleCfg.family;
       if (family && !fontLoader.isReady(family)) {
         fontLoader.loadFont(family).then(() => {

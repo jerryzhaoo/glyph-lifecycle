@@ -56,7 +56,7 @@ App({
     sigNameInput: '林疏影',
     scoreNameInput: '林疏影',
     enChineseInput: '林疏影',
-    selectedStyleId: 'zhimangxing',
+    selectedStyleId: 'jingdiansign',
     selectedPaperId: 'xuan',
     selectedInk: 'nongmo',
     strokeThickness: 1,

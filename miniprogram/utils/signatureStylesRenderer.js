@@ -122,7 +122,7 @@ function measureFontInkRatio(ctx, family, probeSize) {
 // opts: { styleId, ink, thickness, fontOverride }
 function renderSignature(ctx, chars, mediansMap, opts) {
   const o = opts || {};
-  const styleId = o.styleId || 'zhimangxing';
+  const styleId = o.styleId || Object.keys(STYLES)[0];
   const cfg = STYLES[styleId] || STYLES[Object.keys(STYLES)[0]];
   const ink = o.ink || '#191716';
   // 笔锋粗细 1~5（页面滑块传入）；缺省按 1 级最细处理

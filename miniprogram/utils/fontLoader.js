@@ -85,6 +85,10 @@ function loadFont(family) {
       settled = true;
       loaded[family] = ok ? 'ok' : 'fail';
       loadedHow[family] = how || '';
+      // 失败时允许重试：清掉 loading 缓存，下次调用会重新发起
+      if (!ok) {
+        delete loading[family];
+      }
       resolve(ok);
     };
 
@@ -94,12 +98,11 @@ function loadFont(family) {
       done(ok, how);
     };
 
-    // ---------- 双路并发：本地文件 + Data URL ----------
+    // ---------- 双路并发：Data URL + 本地文件 ----------
     //
-    // 之前是「先本地文件，失败才 Data URL」，但只要本地那路既不 success 也不 fail，
-    // 就会一直等到超时，Data URL 那条永远没机会。
-    // 现在两路同时发起，谁先成功算谁。wx.loadFontFace 对同一 family 重复调用
-    // 是幂等的（后一次会覆盖），所以并发是安全的。
+    // 两条路同时发起，谁先成功算谁。
+    // 真机实测：wxfile:// 本地文件路径在微信里不可用，
+    // 有效的只有 Data URL 这一条。
     let pending = 2;
 
     const onFail = function (how) {
@@ -109,17 +112,22 @@ function loadFont(family) {
       }
     };
 
-    // 路线 1：Data URL（最简单、不涉及文件系统权限）
+    // 路线 1：Data URL（真机上唯一有效的路径）
     wx.loadFontFace({
       global: true,
       scopes: ['webview', 'native'],
       family: family,
       source: 'url("' + data + '")',
       success: function () { finish(true, 'dataurl'); },
-      fail: function () { onFail('dataurl'); },
+      fail: function (err) {
+        console.error('[字体] Data URL 失败:', family,
+          Math.round(data.length / 1024) + 'KB',
+          err && err.errMsg ? err.errMsg : '');
+        onFail('dataurl');
+      },
     });
 
-    // 路线 2：本地文件（绕开大数据传输）
+    // 路线 2：本地文件（绕开大数据传输，但实测在微信里不可用）
     const path = writeTempFile(family, data);
     if (path) {
       wx.loadFontFace({
