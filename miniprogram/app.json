@@ -20,37 +20,45 @@
     "backgroundColor": "#FFFCF7",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/home/home", "text": "寻名台" },
-      { "pagePath": "pages/naming/naming", "text": "智能起名" },
-      { "pagePath": "pages/signature/signature", "text": "艺术签" },
-      { "pagePath": "pages/collection/collection", "text": "雅集名册" }
+      {
+        "pagePath": "pages/home/home",
+        "text": "寻名台"
+      },
+      {
+        "pagePath": "pages/naming/naming",
+        "text": "智能起名"
+      },
+      {
+        "pagePath": "pages/signature/signature",
+        "text": "艺术签"
+      },
+      {
+        "pagePath": "pages/collection/collection",
+        "text": "雅集名册"
+      }
     ]
   },
   "subPackages": [
     {
       "root": "subpackages/sig-a",
       "name": "sig-a",
-      "pages": ["pages/gallery/index"]
+      "pages": [
+        "pages/gallery/index"
+      ]
     },
     {
       "root": "subpackages/sig-b",
       "name": "sig-b",
-      "pages": ["pages/gallery/index"]
+      "pages": [
+        "pages/gallery/index"
+      ]
     },
     {
       "root": "subpackages/sig-c",
       "name": "sig-c",
-      "pages": ["pages/gallery/index"]
-    },
-    {
-      "root": "subpackages/sig-d",
-      "name": "sig-d",
-      "pages": ["pages/gallery/index"]
-    },
-    {
-      "root": "subpackages/sig-e",
-      "name": "sig-e",
-      "pages": ["pages/gallery/index"]
+      "pages": [
+        "pages/gallery/index"
+      ]
     }
   ],
   "sitemapLocation": "sitemap.json",

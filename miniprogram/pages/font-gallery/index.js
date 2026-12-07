@@ -1,6 +1,6 @@
-// ==================== 字体目录页 ====================
-// 字体数据按体积分装在 5 个分包里（共 8.4MB），主包无法直接读取分包内的字体数据。
-// 因此本页只做目录：列出全部 19 款，点击后跳转到字体所在分包的预览页渲染。
+// ==================== 字体目录页（主包） ====================
+// 6 款艺术签字体分装在 3 个分包里。主包拿不到分包内的字体数据，
+// 因此本页只做目录：点击某款 → 跳转到它所在分包的预览页渲染。
 const { FONT_LIST } = require('../../utils/signatureStyles');
 
 Page({
@@ -21,7 +21,7 @@ Page({
     }
 
     // 按分包分组
-    const pkgOrder = ['sig-a', 'sig-b', 'sig-c', 'sig-d', 'sig-e'];
+    const pkgOrder = ['sig-a', 'sig-b', 'sig-c'];
     const map = {};
     FONT_LIST.forEach(function (f) {
       if (!map[f.pkg]) map[f.pkg] = [];
@@ -33,7 +33,7 @@ Page({
       if (!map[pkg]) return;
       groups.push({
         pkg: pkg,
-        label: '第 ' + (i + 1) + ' 组 · ' + map[pkg].length + ' 款',
+        label: '第 ' + (i + 1) + ' 组',
         fonts: map[pkg],
       });
     });
@@ -41,7 +41,6 @@ Page({
     this.setData({ groups: groups, name: name });
   },
 
-  // 点某款字体 → 去它所在的包预览
   openFont(e) {
     const family = e.currentTarget.dataset.family;
     const pkg = e.currentTarget.dataset.pkg;

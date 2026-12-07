@@ -14,7 +14,6 @@
 .gp-back { font-size: 28rpx; color: #C83C23; }
 .gp-title { font-size: 30rpx; font-weight: 700; color: #1C1917; font-family: 'NotoSerifSC', 'Songti SC', serif; }
 
-/* 预览区：大字并排显示 */
 .gp-preview {
   display: flex;
   align-items: center;

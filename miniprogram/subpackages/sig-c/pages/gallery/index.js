@@ -1,12 +1,9 @@
-// ==================== 字体预览页（分包内，纯 WXML 渲染） ====================
-// 不依赖 canvas：wx.loadFontFace 注册后，直接用 font-family 在 WXML 里引用。
-// 这样彻底避开 canvas 2d 的降级、dpr、位图尺寸、数据传输等问题。
+// 字体预览页（纯 WXML 渲染，不依赖 canvas）
 const FONTS = require('../../fonts/index.js');
 
 const FONT_LIST = [
-  { family: 'XinHuo', cn: '中华薪火体', desc: '厚重有力' },
-  { family: 'YSChunFeng', cn: '演示春风楷', desc: '楷书·温润' },
-  { family: 'YSXiaXing', cn: '演示夏行楷', desc: '行楷·灵动' }
+  { family: 'ZhiMangXing', cn: '芝麻行', desc: '行书·流畅潇洒' },
+  { family: 'LiuJianMaoCao', cn: '柳尖毛草', desc: '毛草·连笔签名' }
 ];
 const CN = {};
 FONT_LIST.forEach(function (f) { CN[f.family] = f.cn; });
@@ -14,7 +11,7 @@ FONT_LIST.forEach(function (f) { CN[f.family] = f.cn; });
 const fs = wx.getFileSystemManager();
 const DIR = wx.env.USER_DATA_PATH;
 
-// base64 → ArrayBuffer（小程序环境不保证有全局 atob，手动解）
+// base64 → ArrayBuffer
 function b64ToBuffer(b64) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   const map = {};
@@ -22,7 +19,6 @@ function b64ToBuffer(b64) {
 
   const comma = b64.indexOf(',');
   const pure = comma >= 0 ? b64.slice(comma + 1) : b64;
-
   const len = pure.length;
   let pad = 0;
   if (pure[len - 1] === '=') pad++;
@@ -52,12 +48,10 @@ Page({
     cn: '',
     name: '林疏影',
     chars: [],
-    // 是否已成功注册字体（true 时 WXML 用真实字体族，否则回退宋体）
     fontReady: false,
     status: '',
     errMsg: '',
     loadedFamilies: {},
-    // 预览区内联字体样式（WXML 的 style 里不放三元表达式）
     previewStyle: "font-family: 'Songti SC', serif;",
   },
 
@@ -71,12 +65,11 @@ Page({
       }
     }
     const family = (query && query.font) || FONT_LIST[0].family;
-    const chars = Array.from(name);
     this.setData({
       current: family,
       cn: CN[family] || family,
       name: name,
-      chars: chars,
+      chars: Array.from(name),
     });
   },
 
@@ -98,7 +91,6 @@ Page({
     this.apply(family);
   },
 
-  // 生成预览区字体样式：字体就绪时用真实字体族，否则回退宋体
   buildStyle(family, ready) {
     if (ready) {
       return "font-family: '" + family + "', 'Songti SC', 'STSong', serif;";
@@ -106,7 +98,6 @@ Page({
     return "font-family: 'Songti SC', 'STSong', serif;";
   },
 
-  // 加载并注册字体，成功后 WXML 立刻用新字体族渲染
   apply(family) {
     const data = FONTS[family];
     if (!data) {
@@ -114,7 +105,6 @@ Page({
       return;
     }
 
-    // 已注册过就直接用
     if (this.data.loadedFamilies[family]) {
       this.setData({
         fontReady: true,
@@ -126,17 +116,16 @@ Page({
     }
 
     const kb = Math.round(data.length / 1024);
-    this.setData({ status: '正在写入字体文件（' + kb + 'KB）…' });
+    this.setData({ status: '处理中（' + kb + 'KB）…' });
 
     const path = DIR + '/' + family + '.woff2';
     try {
       const buf = b64ToBuffer(data);
       fs.writeFileSync(path, buf, 'binary');
-      this.setData({ status: '已写入 ' + Math.round(buf.byteLength / 1024) + 'KB，正在注册…' });
+      this.setData({ status: '已写入 ' + Math.round(buf.byteLength / 1024) + 'KB，注册中…' });
       this.register(family, 'url("' + path + '")', data, kb);
     } catch (e) {
       this.setData({ errMsg: '写文件失败：' + (e && e.message ? e.message : '') });
-      // 回退 Data URL
       this.register(family, 'url("' + data + '")', data, kb);
     }
   },
@@ -161,9 +150,8 @@ Page({
       },
       fail: function (err) {
         const em = (err && err.errMsg) ? err.errMsg : '未知错误';
-        // 本地文件失败时，尝试 Data URL 一次
         if (source.indexOf('data:') < 0 && source.indexOf('.woff2') >= 0) {
-          self.setData({ status: '本地文件失败，改用 Data URL 重试…' });
+          self.setData({ status: '本地文件失败，改用 Data URL…' });
           self.register(family, 'url("' + data + '")', data, kb);
           return;
         }

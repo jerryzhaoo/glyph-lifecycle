@@ -4,7 +4,6 @@
     <text class="gp-title">字体预览</text>
   </view>
 
-  <!-- 预览区：用 font-family 直接渲染，不依赖 canvas -->
   <view class="gp-preview" style="{{previewStyle}}">
     <text class="gp-char" wx:for="{{chars}}" wx:key="index">{{item}}</text>
   </view>

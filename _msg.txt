@@ -1,28 +1,30 @@
-refactor(艺术签): 预览页彻底放弃 canvas，改用 WXML text + font-family
+feat(艺术签): 字体精简为用户指定的 6 款
 
-用户反馈：又空白了，日志仍报「数据传输长度过长」。
+按用户指定的保留清单，从 19 款精简到 6 款：
+  演示佛系体       YSFoXi         古拙·禅意
+  演示悠然小楷     YSYouRan       小楷·清雅闲适
+  演示夏行楷       YSXiaXing      行楷·灵动
+  鸿雷拙书简体     HLZhuoShu      古拙手写
+  芝麻行           ZhiMangXing    行书·流畅潇洒
+  柳尖毛草         LiuJianMaoCao  毛草·连笔签名
 
-不再继续在 canvas 上打补丁。根本性的简化：
-wx.loadFontFace 注册的字体可以直接在 WXML 的 font-family 里引用，
-完全不需要 canvas。
+其中芝麻行、柳尖毛草来自用户提供的 V:/code/signature_card 项目
+（src/signature-studio/data/fontLibraries.ts），
+截图上的中文显示名分别是「芝麻街」和「奶油毛毛」，
+实际字体族名为 Zhi Mang Xing / Liu Jian Mao Cao。
 
-预览页改为：
-  view style=previewStyle
-    text 字 / text 字 / ...
+删除 13 款：FotoBangShu、HLXingShu、YSQiuHong、XinHuo、YSChunFeng、
+AliDaoLi、JiangXiZhuo、ShouShu、YFFeiYun、AliDongFang、FeiHuaSong、
+HouZunSong、MuYao、SanJiXing、YFHanChan
+（多为宋体/黑体/隶书，字形接近印刷体，不适合艺术签）
 
-字体就绪 -> previewStyle 换成真实字体族，立即显示该字体字形
-字体失败 -> 回退宋体，并把失败原因显示在页面上
+分包从 5 个减到 3 个：
+  sig-a  演示佛系体 + 演示悠然小楷     1429 KB
+  sig-b  演示夏行楷 + 鸿雷拙书简体      874 KB
+  sig-c  芝麻行 + 柳尖毛草              510 KB
+  主包   964 KB
+  分包合计 2837 KB（原 8475 KB，减少 66%）
 
-这样彻底绕开：
-- canvas 2d 同层渲染降级（overflow/border-radius 触发）
-- dpr / setTransform / 位图尺寸与 CSS 尺寸不一致
-- 大 base64 经 webview 传输被截断
-- 画布空白的各种成因
+8 个流派重新分配到 6 款字体，每款服务 1-2 个流派，靠几何参数区分。
 
-保留的部分：
-- base64 转二进制再写本地文件，用 wxfile 路径加载（上轮已验证成功 613KB）
-- 本地文件失败时回退 Data URL
-- 加载状态与失败原因实时显示在页面上
-
-代价：预览是并排单字，不是完整签名排版。
-但这一版的目的就是让用户看清 19 款字体各自的字形长什么样。
+预览页保持纯 WXML 渲染（不用 canvas），已验证可正常显示各字体字形。
