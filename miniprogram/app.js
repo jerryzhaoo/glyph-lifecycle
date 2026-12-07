@@ -30,9 +30,16 @@ const savedNameItems = wx.getStorageSync('savedNameItems') || [];
 
 App({
   onLaunch() {
-    // 3 款签名字体全部内嵌主包（578 字子集，合计 508 KB），启动时全部预加载。
+    // 构建版本标记：每次改动后递增，用于确认开发者工具是否真的重新编译了
+    // （排查过多次「代码改了但效果没变」，都是工具缓存导致）
+    const BUILD_TAG = 'v2026-12-07-g';
+    console.log('[艺术签] 构建版本:', BUILD_TAG);
+
+    // 3 款签名字体全部内嵌主包（578 字子集，合计 432 KB），启动时全部预加载。
     // 加载采用双路并发：Data URL 与本地临时文件同时尝试，谁先成功用谁。
+    // 真机实测：wxfile:// 本地文件路径不可用，Data URL 才是有效那条。
     const self = this;
+    this.globalData.buildTag = BUILD_TAG;
     this.globalData.fontsReady = fontLoader.loadAllFonts().then(function () {
       // 打印每款字体最终用哪条路加载成功，方便真机排查
       const how = fontLoader.loadedHow || {};

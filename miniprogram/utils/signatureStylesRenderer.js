@@ -242,7 +242,7 @@ function drawOneStroke(ctx, opts) {
 function renderSignature(ctx, chars, mediansMap, opts) {
   const o = opts || {};
   const styleId = o.styleId || 'zhimangxing';
-  const cfg = STYLES[styleId] || STYLES[zhimangxing];
+  const cfg = STYLES[styleId] || STYLES[Object.keys(STYLES)[0]];
   const ink = o.ink || '#191716';
   // 笔锋粗细 1~5（页面滑块传入）；缺省按 1 级最细处理
   const thickness = Math.min(5, Math.max(1, Number(o.thickness) || 1));
