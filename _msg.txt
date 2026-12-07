@@ -1,30 +1,33 @@
-feat(艺术签): 字体精简为用户指定的 6 款
+feat(艺术签): 首页按钮改为 6 款字体，其中 2 款主包内嵌可即时渲染
 
-按用户指定的保留清单，从 19 款精简到 6 款：
-  演示佛系体       YSFoXi         古拙·禅意
-  演示悠然小楷     YSYouRan       小楷·清雅闲适
-  演示夏行楷       YSXiaXing      行楷·灵动
-  鸿雷拙书简体     HLZhuoShu      古拙手写
-  芝麻行           ZhiMangXing    行书·流畅潇洒
-  柳尖毛草         LiuJianMaoCao  毛草·连笔签名
+用户要求：把这 6 款字体放到首页展台下方那排按钮里。
 
-其中芝麻行、柳尖毛草来自用户提供的 V:/code/signature_card 项目
-（src/signature-studio/data/fontLibraries.ts），
-截图上的中文显示名分别是「芝麻街」和「奶油毛毛」，
-实际字体族名为 Zhi Mang Xing / Liu Jian Mao Cao。
+已完成：
+1. nameData.js 的 SIGNATURE_STYLES 从 8 个「流派」改为 6 款字体
+   按钮名 = 字体名：
+     演示佛系体 / 演示悠然小楷 / 演示夏行楷
+     鸿雷拙书简体 / 芝麻行 / 柳尖毛草
+   每项新增 fontFamily 字段指向实际字体族
 
-删除 13 款：FotoBangShu、HLXingShu、YSQiuHong、XinHuo、YSChunFeng、
-AliDaoLi、JiangXiZhuo、ShouShu、YFFeiYun、AliDongFang、FeiHuaSong、
-HouZunSong、MuYao、SanJiXing、YFHanChan
-（多为宋体/黑体/隶书，字形接近印刷体，不适合艺术签）
+2. signatureStyles.js 的 STYLES 改为以字体 id 为 key
+   6 套签名几何参数（scaleX/scaleY/slant/gap/rise/swash）与字号计算
 
-分包从 5 个减到 3 个：
-  sig-a  演示佛系体 + 演示悠然小楷     1429 KB
-  sig-b  演示夏行楷 + 鸿雷拙书简体      874 KB
-  sig-c  芝麻行 + 柳尖毛草              510 KB
-  主包   964 KB
-  分包合计 2837 KB（原 8475 KB，减少 66%）
+3. 主包内嵌 2 款体积最小的字体（合计 481 KB）
+   utils/fontData/ZhiMangXing.js  239 KB  芝麻行
+   utils/fontData/LiuJianMaoCao.js 242 KB  柳尖毛草
+   → 首页点这两个按钮可直接看到真实字体效果
 
-8 个流派重新分配到 6 款字体，每款服务 1-2 个流派，靠几何参数区分。
+4. fontLoader.js 重写
+   - 顶层 require 主包字体（函数内 require 会被微信静态分析漏掉）
+   - base64 转二进制写本地文件再 loadFontFace（绕开 Data URL 传输截断）
+   - 本地文件失败时回退 Data URL
 
-预览页保持纯 WXML 渲染（不用 canvas），已验证可正常显示各字体字形。
+技术限制（微信硬性规则，无法绕过）：
+  6 款字体 base64 合计 2652 KB，主包只有 1086 KB 余量。
+  即便删掉笔顺数据（331 KB）也仅够再放 1 款。
+  且主包无法 require 分包内的 JS/资源，所以首页最多渲染 2 款真实字体，
+  其余 4 款回退系统宋体，需进艺术签页（分包）才能看到真实字形。
+
+当前体积：
+  主包 1443 KB / 2048 KB
+  分包 2837 KB（4 款字体）

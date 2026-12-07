@@ -1,145 +1,153 @@
-// ==================== 艺术签字体加载（分包按需加载） ====================
+// ==================== 字体加载（艺术签） ====================
 //
-// 19 款免费商用艺术字体分装在 5 个分包里（每个 ≤2MB，总 8.4MB）。
-// 主包只保留 fontIndex.js（索引，几 KB）。
+// 体积约束决定了字体分散在两处：
+//   主包 utils/fontData/  → 芝麻行、柳尖毛草（2 款，481KB，首页可直接渲染）
+//   分包 subpackages/     → 演示佛系体、演示悠然小楷、演示夏行楷、鸿雷拙书简体（4 款）
 //
-// 关键约束：
-//   1. 分包里的文件不能直接 require，必须用 require.async 异步加载
-//      （跨分包 require 需要基础库 2.11.2+）
-//   2. wx.loadFontFace 的 source 只接受 https 链接或 Data URL
-//   3. 字体族名必须是**无空格 ASCII**（微信 Canvas 2D 对带空格族名匹配不稳定）
+// 主包拿不到分包内的字体数据（微信硬性隔离），所以：
+//   主包能渲染的：芝麻行、柳尖毛草
+//   其余 4 款需在分包内的页面渲染（pages/signature 所在分包 or 分包预览页）
+//
+// 注意：必须用顶层 require —— 函数体内的 require 微信静态分析可能漏打包，
+// 会导致运行时 "Cannot find module" 且画布整块空白。
 
-const FONT_INDEX = require('./fontIndex');
+const FONT_ZHI_MANG_XING = require('./fontData/ZhiMangXing.js');
+const FONT_LIU_JIAN_MAO_CAO = require('./fontData/LiuJianMaoCao.js');
 
-// 索引表：family → { cn, desc, pkg }
-const INDEX = {};
-FONT_INDEX.forEach((item) => {
-  INDEX[item.family] = item;
-});
+const MAIN_PACKAGE_FONTS = {
+  ZhiMangXing: FONT_ZHI_MANG_XING,
+  LiuJianMaoCao: FONT_LIU_JIAN_MAO_CAO,
+};
 
-// 已注册的字体族：family → 'ok' | 'fail'
+// 已注册字体：family → 'ok' | 'fail'
 const loaded = {};
-
-// 加载中的 Promise 缓存，避免重复请求
 const loading = {};
 
-// 加载单个字体（从对应分包异步 require 字体数据，再 loadFontFace）
-// 返回 Promise<boolean>
-function loadFont(family) {
+// base64 → ArrayBuffer（小程序不保证有全局 atob）
+function b64ToBuffer(b64) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const map = {};
+  for (let i = 0; i < chars.length; i++) map[chars[i]] = i;
+
+  const comma = b64.indexOf(',');
+  const pure = comma >= 0 ? b64.slice(comma + 1) : b64;
+  const len = pure.length;
+  let pad = 0;
+  if (pure[len - 1] === '=') pad++;
+  if (pure[len - 2] === '=') pad++;
+  const outLen = Math.floor((len * 3) / 4) - pad;
+  const buf = new ArrayBuffer(outLen);
+  const view = new Uint8Array(buf);
+
+  let p = 0;
+  for (let i = 0; i < len; i += 4) {
+    const c0 = map[pure[i]] || 0;
+    const c1 = map[pure[i + 1]] || 0;
+    const c2 = map[pure[i + 2]] || 0;
+    const c3 = map[pure[i + 3]] || 0;
+    const n = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
+    if (p < outLen) view[p++] = (n >> 16) & 0xff;
+    if (p < outLen) view[p++] = (n >> 8) & 0xff;
+    if (p < outLen) view[p++] = n & 0xff;
+  }
+  return buf;
+}
+
+// 加载主包内的字体（写本地文件再 loadFontFace，避免 Data URL 传输截断）
+function loadMainFont(family) {
   if (!family) return Promise.resolve(false);
   if (loaded[family]) return Promise.resolve(loaded[family] === 'ok');
   if (loading[family]) return loading[family];
 
-  const meta = INDEX[family];
-  if (!meta) {
-    // 未知字体：直接用系统字体兜底
+  const data = MAIN_PACKAGE_FONTS[family];
+  if (!data) {
+    // 不在主包内 → 交给分包页面处理
     return Promise.resolve(false);
   }
 
-  // 路径相对当前文件（miniprogram/utils/fontLoader.js）
-  // → ../subpackages/<pkg>/fonts/<family>.js
-  const path = '../subpackages/' + meta.pkg + '/fonts/' + family + '.js';
-
   const p = new Promise((resolve) => {
-    // require.async：跨分包异步加载，微信 2.11.2+ 支持（不需要增强编译）
-    if (typeof require.async !== 'function') {
-      console.error('[fontLoader] require.async 不可用，基础库版本过低或编译模式不支持');
-      loaded[family] = 'fail';
-      resolve(false);
-      return;
-    }
+    const done = function (ok) {
+      loaded[family] = ok ? 'ok' : 'fail';
+      resolve(ok);
+    };
 
-    require.async(path)
-      .then((mod) => {
-        const source = mod && (mod.default || mod);
-        if (!source || typeof source !== 'string') {
-          console.error('[fontLoader] 字体数据为空:', family, typeof source);
-          loaded[family] = 'fail';
-          resolve(false);
-          return;
-        }
-        console.log('[fontLoader] 字体数据已加载:', family, Math.round(source.length / 1024) + 'KB');
+    try {
+      const fs = wx.getFileSystemManager();
+      const path = wx.env.USER_DATA_PATH + '/' + family + '.woff2';
+      fs.writeFileSync(path, b64ToBuffer(data), 'binary');
 
-        // 超时保护：某些机型 loadFontFace 可能既不 success 也不 fail
-        let done = false;
-        const timer = setTimeout(() => {
-          if (done) return;
-          done = true;
-          console.error('[fontLoader] loadFontFace 超时:', family);
-          loaded[family] = 'fail';
-          resolve(false);
-        }, 15000);
-
-        wx.loadFontFace({
-          global: true,
-          scopes: ['webview', 'native'],
-          family: family,
-          source: 'url("' + source + '")',
-          success: () => {
-            if (done) return;
-            done = true;
-            clearTimeout(timer);
-            console.log('[fontLoader] 字体注册成功:', family);
-            loaded[family] = 'ok';
-            resolve(true);
-          },
-          fail: (err) => {
-            if (done) return;
-            done = true;
-            clearTimeout(timer);
-            console.error('[fontLoader] loadFontFace 失败:', family, JSON.stringify(err), '数据大小', Math.round(source.length / 1024) + 'KB');
-            loaded[family] = 'fail';
-            resolve(false);
-          },
-        });
-      })
-      .catch((err) => {
-        console.error('[fontLoader] require.async 失败:', family, path, JSON.stringify(err));
-        loaded[family] = 'fail';
-        resolve(false);
+      wx.loadFontFace({
+        global: true,
+        scopes: ['webview', 'native'],
+        family: family,
+        source: 'url("' + path + '")',
+        success: function () {
+          done(true);
+        },
+        fail: function () {
+          // 本地文件失败 → 退回 Data URL
+          wx.loadFontFace({
+            global: true,
+            scopes: ['webview', 'native'],
+            family: family,
+            source: 'url("' + data + '")',
+            success: function () {
+              done(true);
+            },
+            fail: function () {
+              done(false);
+            },
+          });
+        },
       });
+    } catch (e) {
+      // 写文件异常 → 直接用 Data URL
+      wx.loadFontFace({
+        global: true,
+        scopes: ['webview', 'native'],
+        family: family,
+        source: 'url("' + data + '")',
+        success: function () {
+          done(true);
+        },
+        fail: function () {
+          done(false);
+        },
+      });
+    }
   });
 
   loading[family] = p;
   return p;
 }
 
-// 预加载某个包里的全部字体（用于进入艺术签页时预热）
-// packageName: 'sig-a' ... 'sig-e'
-function preloadPackage(packageName) {
-  const families = FONT_INDEX.filter((x) => x.pkg === packageName).map((x) => x.family);
-  return Promise.all(families.map((f) => loadFont(f)));
+// 字体是否在主包内可加载
+function isMainFont(family) {
+  return !!MAIN_PACKAGE_FONTS[family];
 }
 
-// 预加载全部字体（首次进入艺术签页时调用，加载 8.4MB 需要时间）
-function preloadAll() {
-  return Promise.all(FONT_INDEX.map((x) => loadFont(x.family)));
+function isReady(family) {
+  return loaded[family] === 'ok';
 }
 
-// 按字体族构造 font 字符串（带系统兜底）
+// 构造 font 字符串（带系统兜底）
 function fontByFamily(size, family) {
   if (!family) return size + 'px "Songti SC", "STSong", serif';
   return size + 'px "' + family + '", "Songti SC", "STSong", serif';
 }
 
-// 某字体是否已就绪
-function isReady(family) {
-  return loaded[family] === 'ok';
-}
-
-// 已加载数量（用于 UI 显示进度）
-function readyCount() {
-  return Object.keys(loaded).filter((k) => loaded[k] === 'ok').length;
+// 兼容旧接口
+function ensureFont() {
+  return Promise.resolve(true);
 }
 
 module.exports = {
-  FONT_INDEX,
-  INDEX,
-  loadFont,
-  preloadPackage,
-  preloadAll,
-  fontByFamily,
+  loadMainFont,
+  isMainFont,
   isReady,
-  readyCount,
+  fontByFamily,
+  ensureFont,
+  b64ToBuffer,
+  MAIN_PACKAGE_FONTS,
   loaded,
 };

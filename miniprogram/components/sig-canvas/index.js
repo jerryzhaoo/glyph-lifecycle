@@ -265,12 +265,13 @@ Component({
       });
       this.initCanvas();
 
-      // 加载当前流派所需的字体（分包按需加载），完成后重绘
-      // 19 款字体分装 5 个分包，加载单个字体约 200-800KB，需要等待
-      const styleCfg = STYLES[this.data.styleId] || STYLES.yibi;
+      // 加载当前流派对应的字体
+      // 主包内嵌 2 款（芝麻行、柳尖毛草）可直接加载；其余 4 款在分包里，
+      // 主包拿不到 → 回退系统宋体渲染。进艺术签页（分包）时才用真实字体。
+      const styleCfg = STYLES[this.data.styleId] || STYLES.liujianmaocao;
       const family = styleCfg && styleCfg.family;
-      if (family && !fontLoader.isReady(family)) {
-        fontLoader.loadFont(family).then(() => {
+      if (family && !fontLoader.isReady(family) && fontLoader.isMainFont(family)) {
+        fontLoader.loadMainFont(family).then(() => {
           self.initCanvas();
         });
       }
