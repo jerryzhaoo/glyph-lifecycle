@@ -3,7 +3,8 @@
     "pages/home/home",
     "pages/naming/naming",
     "pages/signature/signature",
-    "pages/collection/collection"
+    "pages/collection/collection",
+    "pages/font-gallery/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F8F5EE",
@@ -57,18 +58,6 @@
       "entry": "fonts/index.js"
     }
   ],
-  "preloadRule": {
-    "pages/signature/signature": {
-      "network": "all",
-      "packages": [
-        "subpackages/sig-a",
-        "subpackages/sig-b",
-        "subpackages/sig-c",
-        "subpackages/sig-d",
-        "subpackages/sig-e"
-      ]
-    }
-  },
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents"
 }

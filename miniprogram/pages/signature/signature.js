@@ -199,13 +199,12 @@ Page({
   },
 
   openFontPicker() {
-    // 默认进第一个分包（sig-a）的预览页
-    const pkg = this.data.currentFontFamily
-      ? (this.pkgOf(this.data.currentFontFamily) || 'sig-a')
-      : 'sig-a';
+    // 跳转到主包的字体总览页（该页会加载全部 5 个分包，展示 19 款字体）
+    const name = this.data.sigNameInput || '林疏影';
+    const family = this.data.currentFontFamily || (STYLES[this.data.styleId] || {}).family || '';
     wx.navigateTo({
-      url: '/subpackages/' + pkg + '/pages/gallery/index?name=' +
-        encodeURIComponent(this.data.sigNameInput || '林疏影'),
+      url: '/pages/font-gallery/index?name=' + encodeURIComponent(name) +
+        (family ? '&family=' + family : ''),
     });
   },
 

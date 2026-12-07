@@ -1,0 +1,64 @@
+.fg {
+  position: relative;
+  min-height: 100vh;
+  background: #F8F5EE;
+  display: flex;
+  flex-direction: column;
+  padding: 0 24rpx calc(28rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.fg-head {
+  display: flex; align-items: center; gap: 20rpx;
+  padding: 130rpx 0 24rpx;   /* 避开自定义导航栏 */
+}
+.fg-back { font-size: 28rpx; color: #C83C23; }
+.fg-title { font-size: 30rpx; font-weight: 700; color: #1C1917; font-family: 'NotoSerifSC', 'Songti SC', serif; }
+
+.fg-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 420rpx;
+  border-radius: 24rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(184,134,63,.3);
+  background: #F8F5EE;
+}
+.fg-canvas { width: 100%; height: 100%; }
+
+.fg-overlay {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(248,245,238,.85);
+}
+.fg-overlay-text { font-size: 24rpx; color: #78716C; }
+
+.fg-error {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: rgba(200,60,35,.9); color: #FAF6EE;
+  font-size: 20rpx; padding: 12rpx 16rpx;
+}
+
+.fg-name { display: block; text-align: center; font-size: 24rpx; color: #78716C; margin: 18rpx 0; }
+
+.fg-list { flex: 1; min-height: 0; }
+.fg-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22rpx 20rpx; margin-bottom: 10rpx;
+  border-radius: 20rpx; border: 1rpx solid rgba(184,134,63,.2);
+  background: #FFFCF7;
+}
+.fg-item.on { background: #1C1917; border-color: #1C1917; }
+.fg-item-main { display: flex; flex-direction: column; min-width: 0; }
+.fg-item-name { font-size: 26rpx; font-weight: 600; color: #1C1917; font-family: 'NotoSerifSC', 'Songti SC', serif; }
+.fg-item.on .fg-item-name { color: #FAF6EE; }
+.fg-item-desc { font-size: 20rpx; color: #78716C; margin-top: 4rpx; }
+.fg-item.on .fg-item-desc { color: #E5B869; }
+.fg-check { font-size: 20rpx; color: #E5B869; flex-shrink: 0; }
+
+.fg-foot { padding-top: 20rpx; }
+.fg-use {
+  display: flex; align-items: center; justify-content: center;
+  height: 88rpx; border-radius: 44rpx;
+  background: #C83C23; color: #FAF6EE;
+  font-size: 28rpx; font-weight: 600;
+}
