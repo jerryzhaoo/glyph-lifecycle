@@ -56,11 +56,11 @@
     </view>
   </view>
 
-  <!-- 4. 八大流派网格 -->
+  <!-- 4. 六款字体选择 -->
   <view class="card box">
     <view class="row gap5 mb10">
       <image class="ico" src="{{ic.gold.feather}}" />
-      <text class="section-title">选择艺术签流派（8大名家手写风骨）</text>
+      <text class="section-title">选择签名字体（{{styles.length}} 款名家手写风骨）</text>
     </view>
     <view class="grid2">
       <view wx:for="{{styles}}" wx:key="id" class="style-card {{styleId === item.id ? 'on' : ''}}" bindtap="pickStyle" data-id="{{item.id}}">
@@ -69,12 +69,6 @@
           <text class="style-tag {{styleId === item.id ? 'on' : ''}}">{{item.tag}}</text>
         </view>
         <text class="t10 ellipsis style-sub">{{item.subtitle}}</text>
-      </view>
-    </view>
-
-      <view class="row gap5">
-        <text class="t11 c-mute">当前：{{currentFontName}}</text>
-        <image class="ico-sm" src="{{ic.mute.chevronRight}}" />
       </view>
     </view>
   </view>
