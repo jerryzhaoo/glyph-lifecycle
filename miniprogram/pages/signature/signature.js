@@ -198,26 +198,9 @@ Page({
     return '';
   },
 
-  openFontPicker() {
-    // 跳转到主包字体目录页；点具体字体后进对应分包的预览页
-    const name = this.data.sigNameInput || '林疏影';
-    wx.navigateTo({
-      url: '/pages/font-gallery/index?name=' + encodeURIComponent(name),
-    });
-  },
 
-  pkgOf(family) {
-    for (let i = 0; i < FONT_LIST.length; i++) {
-      if (FONT_LIST[i].family === family) return FONT_LIST[i].pkg;
-    }
-    return '';
-  },
 
-  closeFontPicker() {
-    this.setData({ fontPickerOpen: false, fontLoading: '' });
-  },
 
-  noop() {},
 
   pickPaper(e) {
     const g = getApp().globalData;

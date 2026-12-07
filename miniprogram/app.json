@@ -3,8 +3,7 @@
     "pages/home/home",
     "pages/naming/naming",
     "pages/signature/signature",
-    "pages/collection/collection",
-    "pages/font-gallery/index"
+    "pages/collection/collection"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F8F5EE",
@@ -38,29 +37,6 @@
       }
     ]
   },
-  "subPackages": [
-    {
-      "root": "subpackages/sig-a",
-      "name": "sig-a",
-      "pages": [
-        "pages/gallery/index"
-      ]
-    },
-    {
-      "root": "subpackages/sig-b",
-      "name": "sig-b",
-      "pages": [
-        "pages/gallery/index"
-      ]
-    },
-    {
-      "root": "subpackages/sig-c",
-      "name": "sig-c",
-      "pages": [
-        "pages/gallery/index"
-      ]
-    }
-  ],
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents"
 }

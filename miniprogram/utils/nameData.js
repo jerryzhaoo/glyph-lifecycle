@@ -157,62 +157,6 @@ module.exports = {
 },
   SIGNATURE_STYLES: [
  {
-  "id": "ysfoxi",
-  "name": "演示佛系体",
-  "subtitle": "古拙·禅意",
-  "tag": "古雅",
-  "fontClass": "font-brush-kai",
-  "fontFamily": "YSFoXi",
-  "slantDeg": -8,
-  "letterSpacing": "-0.04em",
-  "strokeWeightRatio": 1.05,
-  "flourishType": "ink_wash",
-  "description": "古拙禅意笔意，横画沉厚、转折圆融，适合雅致落款与静气题签。",
-  "suitableFor": "雅集题签 / 书房落款 / 禅意文案"
- },
- {
-  "id": "ysyouran",
-  "name": "演示悠然小楷",
-  "subtitle": "小楷·清雅闲适",
-  "tag": "清秀",
-  "fontClass": "font-serif-cn",
-  "fontFamily": "YSYouRan",
-  "slantDeg": -6,
-  "letterSpacing": "0.02em",
-  "strokeWeightRatio": 0.88,
-  "flourishType": "slender_gold",
-  "description": "悠然小楷清雅端正，笔画细劲、结构疏朗，如旧时信札手迹。",
-  "suitableFor": "信札落款 / 证书签名 / 高冷极简"
- },
- {
-  "id": "ysxiaxing",
-  "name": "演示夏行楷",
-  "subtitle": "行楷·灵动",
-  "tag": "骨力",
-  "fontClass": "font-brush-xing",
-  "fontFamily": "YSXiaXing",
-  "slantDeg": -13,
-  "letterSpacing": "-0.08em",
-  "strokeWeightRatio": 1.1,
-  "flourishType": "sword_slash",
-  "description": "夏行楷笔势灵动，粗细对比强烈，起收笔锋棱分明，劲道十足。",
-  "suitableFor": "商务签批 / 投资协议 / 个人IP"
- },
- {
-  "id": "hlzhuoshu",
-  "name": "鸿雷拙书简体",
-  "subtitle": "古拙手写",
-  "tag": "个性",
-  "fontClass": "font-brush-cao",
-  "fontFamily": "HLZhuoShu",
-  "slantDeg": -15,
-  "letterSpacing": "-0.10em",
-  "strokeWeightRatio": 1.15,
-  "flourishType": "dragon_wild",
-  "description": "鸿雷拙书古拙放纵，字形大小错落、墨色浓重，带手写随性味道。",
-  "suitableFor": "艺术创作 / 潮牌主理 / 手写落款"
- },
- {
   "id": "zhimangxing",
   "name": "芝麻行",
   "subtitle": "行书·流畅潇洒",
@@ -239,6 +183,34 @@ module.exports = {
   "flourishType": "imperial_loop",
   "description": "柳尖毛草自带连笔与甩尾结构，字字紧咬成一体，签名感最强。",
   "suitableFor": "商务合同 / 企业家签批 / 权威文件"
+ },
+ {
+  "id": "hlzhuoshu",
+  "name": "鸿雷拙书简体",
+  "subtitle": "古拙手写",
+  "tag": "个性",
+  "fontClass": "font-brush-cao",
+  "fontFamily": "HLZhuoShu",
+  "slantDeg": -15,
+  "letterSpacing": "-0.10em",
+  "strokeWeightRatio": 1.15,
+  "flourishType": "dragon_wild",
+  "description": "鸿雷拙书古拙放纵，字形大小错落、墨色浓重，带手写随性味道。",
+  "suitableFor": "艺术创作 / 潮牌主理 / 手写落款"
+ },
+ {
+  "id": "ysxiaxing",
+  "name": "演示夏行楷",
+  "subtitle": "行楷·灵动",
+  "tag": "骨力",
+  "fontClass": "font-brush-xing",
+  "fontFamily": "YSXiaXing",
+  "slantDeg": -13,
+  "letterSpacing": "-0.08em",
+  "strokeWeightRatio": 1.1,
+  "flourishType": "sword_slash",
+  "description": "夏行楷笔势灵动，粗细对比强烈，起收笔锋棱分明，劲道十足。",
+  "suitableFor": "商务签批 / 投资协议 / 个人IP"
  }
 ],
   PAPER_THEMES: [

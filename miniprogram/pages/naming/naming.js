@@ -1,6 +1,5 @@
 const { SURNAME_PINYIN_MAP, SHICHEN_OPTIONS, PERSONALITY_TRAIT_TAGS } = require('../../utils/nameData');
 const { iconsFor } = require('../../utils/icons');
-const { loadHanziStrokeData } = require('../../utils/hanziStrokeLoader');
 // 真实引擎：八字干支 / 五格剖象起名 / 五维打分 / 英文名规则匹配
 const realEngine = require('../../utils/realNamingEngine');
 const baziEngine = require('../../utils/baziEngine');
@@ -150,25 +149,10 @@ Page({
     });
   },
 
-  // 笔画数以真实笔顺数据的 medians 长度为准，补上笔画表里没收录的字
+  // 笔画数已由真实汉字的笔画表提供；笔顺数据（strokeData）已移除以节省包体积。
+  // 这里保留空实现，避免调用点报错。
   fillStrokeCounts(clean) {
-    const self = this;
-    Array.from(clean).forEach((ch, idx) => {
-      const report = self.data.scoreReport;
-      const row = report && report.charBreakdown && report.charBreakdown[idx];
-      if (!row || row.char !== ch || row.strokes > 0) return;
-      loadHanziStrokeData(ch).then((data) => {
-        if (!data || !data.medians || !data.medians.length) return;
-        const count = data.medians.length;
-        const cur = self.data.scoreReport;
-        if (!cur || cur.fullName !== clean) return;
-        const now = cur.charBreakdown[idx];
-        if (!now || now.char !== ch || now.strokes === count) return;
-        const patch = {};
-        patch['scoreReport.charBreakdown[' + idx + '].strokes'] = count;
-        self.setData(patch);
-      });
-    });
+    return;
   },
 
   setMode(e) {

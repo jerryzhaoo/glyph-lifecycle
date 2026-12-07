@@ -72,12 +72,6 @@
       </view>
     </view>
 
-    <!-- 全部字体入口：19 款免费商用字体逐个预览 -->
-    <view class="font-entry" bindtap="openFontPicker">
-      <view class="row gap5">
-        <image class="ico-sm" src="{{ic.red.search}}" />
-        <text class="t12 bold c-ink">浏览全部字体（{{fontTotal}} 款）</text>
-      </view>
       <view class="row gap5">
         <text class="t11 c-mute">当前：{{currentFontName}}</text>
         <image class="ico-sm" src="{{ic.mute.chevronRight}}" />

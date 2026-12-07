@@ -1,6 +1,5 @@
 const { parsePath, tracePath, samplePath, pointAt } = require('../../utils/path');
 const { SIGNATURE_STYLES, PAPER_THEMES } = require('../../utils/nameData');
-const { loadHanziStrokeData, getSyncHanziStrokeData } = require('../../utils/hanziStrokeLoader');
 const { renderSignature } = require('../../utils/signatureStylesRenderer');
 const { STYLES } = require('../../utils/signatureStyles');
 const fontLoader = require('../../utils/fontLoader');
@@ -212,14 +211,10 @@ Component({
         this.initCanvas();
         return;
       }
-      // 只有主包内嵌的字体能在这里加载；其余在分包里，回退系统宋体
-      if (fontLoader.isMainFont(family)) {
-        fontLoader.loadMainFont(family).then(() => {
-          self.initCanvas();
-        });
-      } else {
-        this.initCanvas();
-      }
+      // 字体已全部内嵌主包，直接加载后重绘
+      fontLoader.loadFont(family).then(() => {
+        self.initCanvas();
+      });
     },
   },
 
@@ -250,38 +245,22 @@ Component({
         showSealNow: true,
       });
 
-      // 预取每字笔顺 medians
-      // 笔顺数据已本地内嵌（strokeData），同步可得，无需等待，首帧即可带连笔
+      // 笔顺 medians 已随 strokeData 移除（331 KB，仅教学模式使用，该模式已关闭）。
+      // 新的签名渲染基于真实字体字形，不需要笔顺中线数据。
       this._medians = {};
       const self = this;
-      chars.forEach((c) => {
-        const sync = getSyncHanziStrokeData(c);
-        if (sync && sync.medians) {
-          self._medians[c] = sync.medians;
-          return;
-        }
-        // 兜底：若同步取不到再走异步（理论不会发生）
-        loadHanziStrokeData(c).then((data) => {
-          if (data && data.medians) {
-            self._medians[c] = data.medians;
-            self.initCanvas();
-          }
-        });
-      });
       this.initCanvas();
 
-      // 加载当前流派对应的字体
-      // 主包内嵌 2 款（芝麻行、柳尖毛草）可直接加载；其余 4 款在分包里，
-      // 主包拿不到 → 回退系统宋体渲染。进艺术签页（分包）时才用真实字体。
-      const styleCfg = STYLES[this.data.styleId] || STYLES.liujianmaocao;
+      // 加载当前流派对应的字体（6 款全部内嵌主包）
+      const styleCfg = STYLES[this.data.styleId] || STYLES.zhimangxing;
       const family = styleCfg && styleCfg.family;
-      if (family && !fontLoader.isReady(family) && fontLoader.isMainFont(family)) {
-        fontLoader.loadMainFont(family).then(() => {
+      if (family && !fontLoader.isReady(family)) {
+        fontLoader.loadFont(family).then(() => {
           self.initCanvas();
         });
       }
 
-      // 全局 fontsReady（app.js 预加载的 sig-a 包）完成后也重绘一次
+      // 全局 fontsReady（app.js 预加载全部 6 款）完成后也重绘一次
       const ready = (getApp().globalData || {}).fontsReady;
       if (ready && typeof ready.then === 'function') {
         ready.then(() => {

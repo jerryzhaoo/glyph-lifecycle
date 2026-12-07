@@ -30,19 +30,16 @@ const savedNameItems = wx.getStorageSync('savedNameItems') || [];
 
 App({
   onLaunch() {
-    // 主包内嵌 2 款字体（芝麻行、柳尖毛草），启动时预加载，保证首页展台首帧可用。
-    // 其余 4 款在分包里，主包拿不到，需在分包页面渲染。
-    this.globalData.fontsReady = Promise.all([
-      fontLoader.loadMainFont('ZhiMangXing'),
-      fontLoader.loadMainFont('LiuJianMaoCao'),
-    ]);
+    // 6 款艺术签字体全部内嵌主包（279-297 字子集，合计 1372 KB），启动时全部预加载。
+    // 加载方式是 base64 → 本地临时文件 → loadFontFace，绕开 Data URL 传输截断。
+    this.globalData.fontsReady = fontLoader.loadAllFonts();
   },
   globalData: {
     surname: '林',
     sigNameInput: '林疏影',
     scoreNameInput: '林疏影',
     enChineseInput: '林疏影',
-    selectedStyleId: 'yibi',
+    selectedStyleId: 'zhimangxing',
     selectedPaperId: 'xuan',
     selectedInk: 'nongmo',
     strokeThickness: 1,
