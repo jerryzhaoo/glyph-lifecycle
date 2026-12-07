@@ -199,12 +199,10 @@ Page({
   },
 
   openFontPicker() {
-    // 跳转到主包的字体总览页（该页会加载全部 5 个分包，展示 19 款字体）
+    // 跳转到主包字体目录页；点具体字体后进对应分包的预览页
     const name = this.data.sigNameInput || '林疏影';
-    const family = this.data.currentFontFamily || (STYLES[this.data.styleId] || {}).family || '';
     wx.navigateTo({
-      url: '/pages/font-gallery/index?name=' + encodeURIComponent(name) +
-        (family ? '&family=' + family : ''),
+      url: '/pages/font-gallery/index?name=' + encodeURIComponent(name),
     });
   },
 

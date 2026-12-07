@@ -1,54 +1,57 @@
-// 字体预览页（分包内，可直接 require 本包字体）
+// ==================== 字体预览页（分包内） ====================
+// 字体数据在本分包内，可直接 require，不依赖跨包加载。
 const FONTS = require('../../fonts/index.js');
-const { STYLES } = require('../../../../utils/signatureStyles');
+const { STYLES, W, H } = require('../../../../utils/signatureStyles');
 const { renderSignature } = require('../../../../utils/signatureStylesRenderer');
-const { fontByFamily } = require('../../../../utils/fontLoader');
-const { iconsFor } = require('../../../../utils/icons');
 
-const IC = {
-  red: iconsFor('#C83C23'), ink: iconsFor('#191716'), mute: iconsFor('#78716C'),
-  gold: iconsFor('#B8863B'), cream: iconsFor('#FAF6EE'),
-};
-
-// 本包字体清单
 const FONT_LIST = [
   { family: 'HLXingShu', cn: '鸿雷行书简体', desc: '行书·流畅潇洒' },
   { family: 'YSQiuHong', cn: '演示秋鸿楷', desc: '楷书·疏朗' },
   { family: 'YSYouRan', cn: '演示悠然小楷', desc: '小楷·清雅闲适' }
 ];
+const CN = {};
+FONT_LIST.forEach(function (f) { CN[f.family] = f.cn; });
 
 Page({
   data: {
-    ic: IC,
     fontList: FONT_LIST,
     current: '',
+    cn: '',
     name: '林疏影',
-    styleId: 'yibi',
+    msg: '',
     ready: false,
-    msg: '正在加载字体…',
   },
 
   onLoad(query) {
-    const family = (query && query.family) || FONT_LIST[0].family;
-    const name = (query && query.name) || '林疏影';
-    this.setData({ current: family, name: name });
+    let name = '林疏影';
+    if (query && query.name) {
+      try {
+        name = decodeURIComponent(query.name) || '林疏影';
+      } catch (e) {
+        name = query.name;
+      }
+    }
+    const family = (query && query.font) || FONT_LIST[0].family;
+    this.setData({
+      current: family,
+      cn: CN[family] || family,
+      name: name,
+    });
   },
 
   onReady() {
-    // 页面渲染完成后 canvas 才能取到节点
     const self = this;
-    setTimeout(function () {
-      self.doRender();
-    }, 100);
+    // 等布局稳定后再取 canvas 节点
+    setTimeout(function () { self.prepare(); }, 150);
   },
 
   pickFont(e) {
     const family = e.currentTarget.dataset.family;
-    this.setData({ current: family });
-    this.doRender();
+    this.setData({ current: family, cn: CN[family] || family, msg: '', ready: false });
+    this.prepare();
   },
 
-  doRender() {
+  prepare() {
     const self = this;
     const family = this.data.current;
     const data = FONTS[family];
@@ -56,9 +59,10 @@ Page({
       this.setData({ msg: '字体数据缺失：' + family });
       return;
     }
+    this.setData({ msg: '正在注册字体（' + Math.round(data.length / 1024) + 'KB）…' });
 
     wx.loadFontFace({
-      global: false,
+      global: true,
       scopes: ['webview', 'native'],
       family: family,
       source: 'url("' + data + '")',
@@ -67,50 +71,62 @@ Page({
         self.draw();
       },
       fail: function (err) {
-        self.setData({ msg: '字体加载失败：' + JSON.stringify(err) });
+        const kb = Math.round(data.length / 1024);
+        self.setData({ msg: '字体注册失败（' + kb + 'KB）：' + (err && err.errMsg ? err.errMsg : '') });
+        // 即使字体没注册成功，也用系统字体画出来，至少能看到排版
+        self.draw();
       },
     });
   },
 
   draw() {
     const self = this;
-    const query = wx.createSelectorQuery();
-    query.select('#gallery').fields({ node: true, size: true }).exec(function (res) {
-      if (!res || !res[0] || !res[0].node) return;
+    const q = wx.createSelectorQuery();
+    q.select('#gallery').fields({ node: true, size: true }).exec(function (res) {
+      if (!res || !res[0] || !res[0].node) {
+        self.setData({ msg: '画布节点获取失败' });
+        return;
+      }
       const canvas = res[0].node;
-      const dpr = wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2;
-      canvas.width = res[0].width * dpr;
-      canvas.height = res[0].height * dpr;
+      const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2;
+      // 兜底：如果容器尺寸为 0，用屏幕宽度推算
+      let cssW = res[0].width;
+      let cssH = res[0].height;
+      if (!cssW || !cssH) {
+        const info = wx.getWindowInfo ? wx.getWindowInfo() : { windowWidth: 375 };
+        cssW = info.windowWidth - 48;
+        cssH = cssW * (H / W);
+        self.setData({ msg: '容器尺寸为 0，已用兜底尺寸' });
+      }
+
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
       const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const W = 340;
-      const H = 165;
-      const sx = res[0].width / W;
-      const sy = res[0].height / H;
-
+      ctx.clearRect(0, 0, cssW, cssH);
       ctx.save();
-      ctx.scale(sx, sy);
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#F8F5EE';
+      ctx.scale(cssW / W, cssH / H);
+
+      ctx.fillStyle = '#FDFBF6';
       ctx.fillRect(0, 0, W, H);
 
       const chars = Array.from(self.data.name || '林疏影');
       try {
         renderSignature(ctx, chars, {}, {
-          styleId: self.data.styleId,
+          styleId: 'yibi',
           ink: '#191716',
           thickness: 2,
           fontOverride: self.data.current,
         });
       } catch (e) {
-        // 兜底：直接逐字画
+        // 兜底：逐字居中
         ctx.fillStyle = '#191716';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const size = Math.min((W - 40) / chars.length, H * 0.6);
-        ctx.font = fontByFamily(Math.round(size), self.data.current);
+        const size = Math.min((W - 40) / Math.max(chars.length, 1), H * 0.55);
         for (let i = 0; i < chars.length; i++) {
+          ctx.font = Math.round(size) + 'px "' + self.data.current + '", serif';
           ctx.fillText(chars[i], 20 + (W - 40) * ((i + 0.5) / chars.length), H / 2);
         }
       }
@@ -119,11 +135,10 @@ Page({
     });
   },
 
-  // 选中当前字体，回传给上一页
   useThis() {
     const app = getApp();
     if (app && app.globalData) app.globalData.selectedFontFamily = this.data.current;
-    wx.navigateBack();
+    wx.navigateBack({ delta: 2 });
   },
 
   back() {

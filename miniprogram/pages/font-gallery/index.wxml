@@ -1,34 +1,22 @@
-<view class="fg">
-  <view class="fg-head">
-    <view class="fg-back" bindtap="back">‹ 返回</view>
-    <text class="fg-title">全部字体（{{totalCount}} 款）</text>
+<view class="fd">
+  <view class="fd-head">
+    <view class="fd-back" bindtap="back">‹ 返回</view>
+    <text class="fd-title">全部字体（{{total}} 款）</text>
   </view>
 
-  <!-- 预览区 -->
-  <view class="fg-canvas-wrap">
-    <canvas type="2d" id="gallery" class="fg-canvas"></canvas>
-    <view wx:if="{{loading}}" class="fg-overlay">
-      <text class="fg-overlay-text">{{progressText}}</text>
-    </view>
-    <view wx:if="{{failMsg}}" class="fg-error">{{failMsg}}</view>
-  </view>
+  <text class="fd-hint">点击任意字体查看「{{name}}」的实际效果</text>
 
-  <text class="fg-name">「{{name}}」</text>
-
-  <!-- 字体列表 -->
-  <scroll-view scroll-y class="fg-list">
-    <view wx:for="{{fontList}}" wx:key="family"
-      class="fg-item {{current === item.family ? 'on' : ''}}"
-      bindtap="pickFont" data-family="{{item.family}}">
-      <view class="fg-item-main">
-        <text class="fg-item-name">{{item.cn}}</text>
-        <text class="fg-item-desc">{{item.desc}}</text>
+  <scroll-view scroll-y class="fd-scroll">
+    <view wx:for="{{groups}}" wx:key="pkg" class="fd-group">
+      <text class="fd-group-label">{{item.label}}</text>
+      <view wx:for="{{item.fonts}}" wx:for-item="f" wx:key="family"
+        class="fd-item" bindtap="openFont" data-family="{{f.family}}" data-pkg="{{item.pkg}}">
+        <view class="fd-item-main">
+          <text class="fd-item-name">{{f.cn}}</text>
+          <text class="fd-item-desc">{{f.desc}}</text>
+        </view>
+        <text class="fd-item-go">查看 ›</text>
       </view>
-      <text wx:if="{{current === item.family}}" class="fg-check">预览中</text>
     </view>
   </scroll-view>
-
-  <view class="fg-foot">
-    <view class="fg-use" bindtap="useThis">使用这个字体</view>
-  </view>
 </view>
