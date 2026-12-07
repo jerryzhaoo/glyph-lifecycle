@@ -59,6 +59,7 @@ Page({
     msg: '',
     ready: false,
     debug: '',
+    canvasStyle: '',
   },
 
   onLoad(query) {
@@ -163,16 +164,26 @@ Page({
       }
       const canvas = res[0].node;
       const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2;
-      let cssW = res[0].width;
-      let cssH = res[0].height;
-      if (!cssW || !cssH) {
-        const info = wx.getWindowInfo ? wx.getWindowInfo() : { windowWidth: 375 };
-        cssW = info.windowWidth - 48;
-        cssH = Math.round(cssW * (H / W));
+      const win = wx.getWindowInfo ? wx.getWindowInfo() : { windowWidth: 375 };
+
+      // 宽度取容器实际宽度；高度严格按 340:165 等比推算，避免纵向拉伸
+      const cssW = res[0].width || Math.round(win.windowWidth - 24);
+      const cssH = Math.round(cssW * (H / W));
+
+      // 缓存已设过的高度，只在需要时才 setData（避免反复触发布局重排）
+      const styleH = 'height:' + cssH + 'px;';
+      if (self.data.canvasStyle !== styleH) {
+        self.setData({ canvasStyle: styleH });
       }
 
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
+      // 位图尺寸只在变化时重设（反复重设会让原生画布重新叠到最上层）
+      const bw = Math.round(cssW * dpr);
+      const bh = Math.round(cssH * dpr);
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
+      }
+
       const ctx = canvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
