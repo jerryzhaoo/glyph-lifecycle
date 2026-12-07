@@ -7,20 +7,18 @@
 // 注意：family 必须是无空格 ASCII，微信 Canvas 2D 对带空格族名匹配不稳定
 
 // 按需 require，避免一次性解码全部字体（每个 base64 都会占内存）
+// 只保留艺术签主字体 LiuJianMaoCao（柳建毛草），其余三套书法字体已移除
+// 原因：体积预算紧张（主包 2MB），且柳建毛草的签名特征明显强于普通书法字体
 const FONT_SOURCES = {
-  ZhiMangXing: () => require('./fontData/ZhiMangXing.js'),
-  MaShanZheng: () => require('./fontData/MaShanZheng.js'),
-  LongCang: () => require('./fontData/LongCang.js'),
+  LiuJianMaoCao: () => require('./fontData/LiuJianMaoCao.js'),
 };
 
-// 对应原版 .font-*
-// 宋体（font-serif-cn）与等宽（font-mono-num）用系统字体：
-// 系统已内置宋体/宋体-简，无需内嵌；瘦金签依赖宋体，观感接近。
+// 字体栈：艺术签统一用柳建毛草；系统字体作为兜底
 const STACKS = {
   'font-serif-cn': '"Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif',
-  'font-brush-xing': '"ZhiMangXing", "MaShanZheng", "Songti SC", serif',
-  'font-brush-kai': '"MaShanZheng", "Songti SC", "STSong", serif',
-  'font-brush-cao': '"LongCang", "ZhiMangXing", "Songti SC", serif',
+  'font-brush-xing': '"LiuJianMaoCao", "Songti SC", "STSong", serif',
+  'font-brush-kai': '"LiuJianMaoCao", "Songti SC", "STSong", serif',
+  'font-brush-cao': '"LiuJianMaoCao", "Songti SC", "STSong", serif',
   'font-mono-num': '"Menlo", "Consolas", monospace',
   'font-sans-sc': '"PingFang SC", "Heiti SC", -apple-system, sans-serif',
 };
@@ -91,30 +89,33 @@ function ensureFont(fontClass) {
 }
 
 // 从 fontClass 映射到内置字体族名（系统字体返回 null）
+// 艺术签三个字体类统一用 LiuJianMaoCao（签名风格最强）
 function familyOf(fontClass) {
   const map = {
-    'font-brush-xing': 'ZhiMangXing',
-    'font-brush-kai': 'MaShanZheng',
-    'font-brush-cao': 'LongCang',
+    'font-brush-xing': 'LiuJianMaoCao',
+    'font-brush-kai': 'LiuJianMaoCao',
+    'font-brush-cao': 'LiuJianMaoCao',
   };
   return map[fontClass] || null;
 }
 
-// 启动时预加载三套书法字体（艺术签在多个页面都会用到）
+// 启动时预加载书法字体（艺术签在各页面都用到，只加载主用的一款）
 let _allPromise = null;
 function loadAllFonts() {
   if (_allPromise) return _allPromise;
-  const families = ['ZhiMangXing', 'MaShanZheng', 'LongCang'];
+  // 只预加载 LiuJianMaoCao：它是艺术签主字体，体积 263KB，加载可控
+  const families = ['LiuJianMaoCao'];
+  const classMap = { LiuJianMaoCao: 'font-brush-xing' };
   _allPromise = Promise.all(
-    families.map((f) =>
-      new Promise((resolve) => {
-        if (loaded[f]) {
-          resolve({ family: f, ok: loaded[f] === 'ok' });
-          return;
-        }
-        const classMap = { ZhiMangXing: 'font-brush-xing', MaShanZheng: 'font-brush-kai', LongCang: 'font-brush-cao' };
-        ensureFont(classMap[f]).then((ok) => resolve({ family: f, ok: ok }));
-      })
+    families.map(
+      (f) =>
+        new Promise((resolve) => {
+          if (loaded[f]) {
+            resolve({ family: f, ok: loaded[f] === 'ok' });
+            return;
+          }
+          ensureFont(classMap[f]).then((ok) => resolve({ family: f, ok: ok }));
+        })
     )
   ).then((list) => {
     const status = {};

@@ -1,7 +1,7 @@
 const { parsePath, tracePath, samplePath, pointAt } = require('../../utils/path');
 const { SIGNATURE_STYLES, PAPER_THEMES } = require('../../utils/nameData');
 const { loadHanziStrokeData, getSyncHanziStrokeData } = require('../../utils/hanziStrokeLoader');
-const { renderSignature } = require('../../utils/signatureRenderer');
+const { renderSignature } = require('../../utils/signatureStylesRenderer');
 const { iconsFor } = require('../../utils/icons');
 const IC = { goldlt: iconsFor('#E5B869'), cream: iconsFor('#FAF6EE'), red: iconsFor('#C83C23') };
 
