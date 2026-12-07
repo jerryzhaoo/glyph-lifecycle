@@ -54,42 +54,65 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   const useFamily = o.fontOverride || cfg.family;
   const total = chars.length;
 
-  const padX = 18;
+  const padX = 14;
+  const padY = 10;
   const usableW = W - padX * 2;
+  const usableH = H - padY * 2;
 
-  // ---------- 1. 基准字号 ----------
-  // 每字最终宽度 ≈ size * 0.9(字体墨迹比) * scaleX
-  // 总宽 = Σ(size*perChar*0.9*scaleX) + gap*(n-1)，要求 ≤ usableW
-  const CHAR_INK_RATIO = 0.90;
+  // ---------- 1. 基准字号（用 measureText 实测，不靠估算） ----------
+  // 之前用固定的 0.90 墨迹比估算，但榜书等粗壮字体实际墨迹可达 1.0~1.1 倍字号，
+  // 再乘 scaleX（1.3~1.7）就会溢出画布。改为逐个 measureText 实测。
+  const probe = 100;
+  const inkRatios = chars.map((ch) => {
+    ctx.save();
+    ctx.font = fontByFamily(probe, useFamily);
+    const w = ctx.measureText(ch).width / probe;
+    ctx.restore();
+    // 兜底：中文字符典型宽度约 1.0，取不到时用 1.0
+    return w > 0.1 ? w : 1.0;
+  });
+
+  // 每字占据的横向单位 = perChar × 实测墨迹比 × scaleX
+  // 注意：倾斜会让字的上下边在水平方向产生额外偏移（= 字高 × tan(倾斜角)），
+  // 这个偏移必须计入总宽，否则两侧会溢出画布
+  const shearAbs = Math.abs(Math.tan((cfg.slant * Math.PI) / 180));
   let sumUnits = 0;
   for (let i = 0; i < total; i++) {
-    sumUnits += (cfg.perChar[Math.min(i, cfg.perChar.length - 1)] || 1) * CHAR_INK_RATIO * cfg.scaleX;
+    const mul = cfg.perChar[Math.min(i, cfg.perChar.length - 1)] || 1;
+    // 字宽 + 倾斜造成的水平投影增量（字高 ≈ 字号 × scaleY）
+    const shearExtra = mul * cfg.scaleY * shearAbs;
+    sumUnits += mul * inkRatios[i] * cfg.scaleX + shearExtra;
   }
-  // 负 gap 会减小总宽，按平均字宽估算
   const avgUnit = sumUnits / total;
   sumUnits += cfg.gap * avgUnit * (total - 1);
 
+  // 宽度约束
   let baseSize = usableW / Math.max(sumUnits, 0.1);
-  // 同时受高度约束：字高 = size * scaleY * (墨迹高度比≈1.0)
-  const byHeight = (H * 0.94) / Math.max(cfg.scaleY, 0.1) / 1.05;
-  baseSize = Math.min(baseSize, byHeight, H * cfg.sizeRatio);
+  // 高度约束：字高 = size × scaleY × 墨迹高比(≈1.0)，再留 rise 造成的额外高度
+  const riseTotal = Math.abs(cfg.rise) * H * (total - 1);
+  const heightAvail = Math.max(usableH - riseTotal, usableH * 0.55);
+  const byHeight = heightAvail / Math.max(cfg.scaleY, 0.1);
+  baseSize = Math.min(baseSize, byHeight);
 
   // ---------- 2. 逐字排布 ----------
   const sizes = [];
   for (let i = 0; i < total; i++) {
     sizes.push(baseSize * (cfg.perChar[Math.min(i, cfg.perChar.length - 1)] || 1));
   }
-  const charW = sizes.map((s) => s * CHAR_INK_RATIO * cfg.scaleX);
-  const gapPx = cfg.gap * (baseSize * CHAR_INK_RATIO * cfg.scaleX);
+  const charW = sizes.map((s, i) => {
+    // 视觉占位宽 = 字宽 + 倾斜投影增量
+    return s * inkRatios[i] * cfg.scaleX + s * cfg.scaleY * shearAbs;
+  });
+  const gapPx = cfg.gap * (baseSize * inkRatios[0] * cfg.scaleX);
   const totalW = charW.reduce((a, b) => a + b, 0) + gapPx * (total - 1);
 
-  // 垂直基准：签名整体偏下（横画在中下部）
-  const baseY = H * 0.52;
+  // 垂直基准：签名整体居中
+  const baseY = H / 2;
   const placements = [];
   let cursor = padX + (usableW - totalW) / 2;
   for (let i = 0; i < total; i++) {
-    // 逐字上升
-    const rise = H * cfg.rise * i;
+    // 逐字上升（整体居中，上升量以中间字为基准对称分布）
+    const rise = H * cfg.rise * (i - (total - 1) / 2);
     placements.push({
       ch: chars[i],
       x: cursor + charW[i] / 2,
