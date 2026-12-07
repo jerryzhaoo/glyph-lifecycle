@@ -546,24 +546,32 @@ Component({
         let lines = [];
         if (medians) {
           // 求 medians 包围盒（y 翻转后）
+          // 注意：不能用数组解构参数 ([hx, hy]) => {}，Babel 会引入
+          // @babel/runtime/helpers/arrayWithHoles，而项目未安装该包会导致崩溃
           let minX = 9999, maxX = -9999, minY = 9999, maxY = -9999;
-          medians.forEach((m) =>
-            m.forEach(([hx, hy]) => {
+          medians.forEach(function (m) {
+            m.forEach(function (pt) {
+              const hx = pt[0];
+              const hy = pt[1];
               if (hx < minX) minX = hx;
               if (hx > maxX) maxX = hx;
               const fy = 900 - hy;
               if (fy < minY) minY = fy;
               if (fy > maxY) maxY = fy;
-            })
-          );
+            });
+          });
           const w = Math.max(80, maxX - minX);
           const h = Math.max(80, maxY - minY);
-          lines = medians.map((m) =>
-            m.map(([hx, hy]) => ({
-              x: pl.cx - half + ((hx - minX) / w) * size,
-              y: pl.cy - half + ((900 - hy - minY) / h) * size,
-            }))
-          );
+          lines = medians.map(function (m) {
+            return m.map(function (pt) {
+              const hx = pt[0];
+              const hy = pt[1];
+              return {
+                x: pl.cx - half + ((hx - minX) / w) * size,
+                y: pl.cy - half + ((900 - hy - minY) / h) * size,
+              };
+            });
+          });
         } else {
           lines = [
             [
