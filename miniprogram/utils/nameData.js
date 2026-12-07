@@ -171,6 +171,20 @@ module.exports = {
   "suitableFor": "商务合同 / 企业家签批 / 权威文件"
  },
  {
+  "id": "onestroke",
+  "name": "一笔连笔",
+  "subtitle": "一笔贯穿 · 铁线穿珠",
+  "tag": "算法生成",
+  "fontClass": "font-brush-cao",
+  "fontFamily": "JingDianSign",
+  "slantDeg": 0,
+  "letterSpacing": "-0.10em",
+  "strokeWeightRatio": 1.05,
+  "flourishType": "dragon_wild",
+  "description": "在字形下方生成一条贯穿全幅的可变宽度笔画，起笔带回锋顿点、收笔成尖锋，字压在线之上形成一笔写就的气象。",
+  "suitableFor": "艺术签名 / 收藏落款 / 视觉冲击"
+ },
+ {
   "id": "wenrou",
   "name": "Aa温柔",
   "subtitle": "温润流畅 · 自然洒脱",
