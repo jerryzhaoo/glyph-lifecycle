@@ -45,21 +45,6 @@ const STYLES = {
     gap: 0.00,
     note: '一笔连笔 · 气脉贯通',
   },
-  // 一笔连笔（算法）：贯穿笔画大幅强化，确保与「经典个性签名」一眼可辨
-  //   参数刻意做得夸张 —— 宁可太明显，也不要用户看不出差别
-  onestroke: {
-    family: 'JingDianSign',
-    visualScale: 0.86,   // 缩小字，给贯穿笔画让出空间
-    scaleX: 1.00,
-    slant: 0,
-    gap: -0.04,
-    rise: 0.085,         // 逐字上升加大，形成明显的斜向排布
-    oneStroke: true,
-    oneStrokeOverhang: 0.34,   // 起笔超出首字左侧（更长）
-    oneStrokeTail: 0.70,       // 收笔超出末字右侧（更长）
-    oneStrokeWidth: 0.055,     // 笔画最大粗细（0.030 太细看不出）
-    note: '一笔贯穿 · 铁线穿珠',
-  },
   // Aa温柔：略有留白，轻微负字距
   wenrou: {
     family: 'WenRou',

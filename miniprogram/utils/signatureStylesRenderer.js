@@ -117,125 +117,6 @@ function measureFontInkRatio(ctx, family, probeSize) {
   return sum / count;
 }
 
-// ==================== 一笔连笔：贯穿笔画绘制 ====================
-//
-// 用于「一笔连笔」这个算法样式：在字形下方画一条贯穿全幅的可变宽度笔画，
-// 让独立的字在视觉上被串成一体。
-//
-// 技术要点（都是踩坑后总结的）：
-//   1. **多边形填充**而不是逐段 lineTo —— 逐段画会呈串珠状、边缘毛糙
-//      做法：沿路径法线左右各偏移 width/2，形成闭合多边形，一次 fill
-//   2. 毛笔压力曲线：落笔顿点（快速变粗）→ 行笔平稳（最粗）→ 收笔提锋（收成尖）
-//   3. 起笔加一个向左下的钩，模拟落笔回锋
-//   4. 笔画画在字形**下层**（先画线再画字），这样字压住线，产生「从字里穿过」的层次，
-//      而不是「在字上面划一道」
-function drawTraverseStroke(ctx, pts, widths, ink) {
-  const n = pts.length;
-  if (n < 2) return;
-
-  const left = [];
-  const right = [];
-  for (let i = 0; i < n; i++) {
-    let dx, dy;
-    if (i === 0) {
-      dx = pts[1].x - pts[0].x;
-      dy = pts[1].y - pts[0].y;
-    } else if (i === n - 1) {
-      dx = pts[n - 1].x - pts[n - 2].x;
-      dy = pts[n - 1].y - pts[n - 2].y;
-    } else {
-      dx = pts[i + 1].x - pts[i - 1].x;
-      dy = pts[i + 1].y - pts[i - 1].y;
-    }
-    const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
-    const hw = widths[i] / 2;
-    left.push({ x: pts[i].x + nx * hw, y: pts[i].y + ny * hw });
-    right.push({ x: pts[i].x - nx * hw, y: pts[i].y - ny * hw });
-  }
-
-  ctx.save();
-  ctx.fillStyle = ink;
-  ctx.beginPath();
-  // 左边正向
-  ctx.moveTo(left[0].x, left[0].y);
-  for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
-  // 右边逆向
-  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-// 生成一笔连笔的贯穿笔画参数并绘制
-// 返回 { mainPts, widths, hookPts, hookWidths } 供调试
-function drawOneStroke(ctx, opts) {
-  const o = opts || {};
-  const charsLeft = o.charsLeft;
-  const charsRight = o.charsRight;
-  const size = o.size;
-  const firstBaselineY = o.firstBaselineY;
-  const lastBaselineY = o.lastBaselineY;
-  const maxGlyphH = o.maxGlyphH;
-  const ink = o.ink;
-  const overhang = o.overhang != null ? o.overhang : 0.30;
-  const tail = o.tail != null ? o.tail : 0.60;
-  const lineRatio = o.lineRatio != null ? o.lineRatio : 0.052;
-  const rise = o.rise || 0;
-
-  // 主笔端点
-  const x0 = charsLeft - size * overhang;
-  const y0 = firstBaselineY + size * 0.10;
-  const x1 = charsRight + size * tail;
-  const y1 = lastBaselineY - size * maxGlyphH - size * 0.05;
-
-  const steps = 96;
-  const mainPts = [];
-  const widths = [];
-  const baseW = size * lineRatio;
-
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const px = x0 + (x1 - x0) * t;
-    // 轻微弧线：起笔略沉、中段微下沉、后段上扬
-    const py = y0 + (y1 - y0) * Math.pow(t, 0.85) - Math.sin(Math.PI * t) * size * 0.035;
-    mainPts.push({ x: px, y: py });
-
-    // 毛笔压力曲线
-    let w;
-    if (t < 0.04) {
-      w = baseW * (0.2 + (t / 0.04) * 1.05);       // 落笔：快速变粗
-    } else if (t < 0.50) {
-      w = baseW * (1.25 + (t - 0.04) * 0.20);      // 行笔：稳定略增
-    } else if (t < 0.90) {
-      w = baseW * 1.34 * (1 - (t - 0.50) * 0.55);  // 后段：缓慢收细
-    } else {
-      w = baseW * 1.34 * 0.45 * (1 - (t - 0.90) / 0.10 * 0.97); // 收笔：收成尖
-    }
-    widths.push(Math.max(0.2, w));
-  }
-
-  // 起笔钩（向左下的回锋顿点）
-  const hookLen = size * 0.26;
-  const hookSteps = 20;
-  const hookPts = [];
-  const hookWidths = [];
-  for (let i = 0; i <= hookSteps; i++) {
-    const t = i / hookSteps;
-    const px = x0 - hookLen * t;
-    const py = y0 + hookLen * 0.55 * t - Math.sin(Math.PI * t) * size * 0.03;
-    hookPts.push({ x: px, y: py });
-    hookWidths.push(Math.max(0.2, baseW * 1.25 * (1 - t * 0.92)));
-  }
-
-  // 先画钩（它接在主笔起点）
-  drawTraverseStroke(ctx, hookPts, hookWidths, ink);
-  // 再画主笔
-  drawTraverseStroke(ctx, mainPts, widths, ink);
-
-  return { mainPts: mainPts, widths: widths, hookPts: hookPts, hookWidths: hookWidths };
-}
 
 // 主渲染
 // opts: { styleId, ink, thickness, fontOverride }
@@ -357,8 +238,7 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   // 让墨迹垂直居中：基线在中心下方半个字高处
   const baselineY = H / 2 + finalVisualH / 2;
 
-  // 逐字上升量（只有「一笔连笔」样式用得到，让字沿着贯穿笔画的斜度排布）
-  // 普通字体样式为 0，即所有字共基线。
+  // 逐字上升量（当前所有样式均为 0，即共基线；保留能力以便将来需要斜向排布）
   const rise = cfg.rise ? cfg.rise * size : 0;
 
   const placements = [];
@@ -374,26 +254,6 @@ function renderSignature(ctx, chars, mediansMap, opts) {
       d: dY,
     });
     cursor += charW[i] + gapPx;
-  }
-
-  // ---------- 8b. 「一笔连笔」样式：先画贯穿笔画（在字的下层） ----------
-  // cfg.oneStroke 为 true 时启用。笔画先画，字后画，
-  // 于是字压住线，产生「笔画从字里穿过」的层次感，而不是「在字上划一道」。
-  let oneStrokeInfo = null;
-  if (cfg.oneStroke) {
-    oneStrokeInfo = drawOneStroke(ctx, {
-      charsLeft: startX,
-      charsRight: startX + totalW,
-      size: size,
-      firstBaselineY: placements[0].baselineY,
-      lastBaselineY: placements[total - 1].baselineY,
-      maxGlyphH: refInk,
-      ink: ink,
-      overhang: cfg.oneStrokeOverhang,
-      tail: cfg.oneStrokeTail,
-      lineRatio: cfg.oneStrokeWidth,
-      rise: rise,
-    });
   }
 
   // ---------- 9. 绘制 ----------
