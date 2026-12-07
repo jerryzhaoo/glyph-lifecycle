@@ -25,6 +25,32 @@ const { fontByFamily } = require('./fontLoader');
 const W = 340;
 const H = 165;
 
+// 笔锋粗细（1~5）→ 描边宽度占字号的比例
+// 用 strokeText 沿字形轮廓描边来实现「笔画变粗」，这是矢量字体唯一可行的加粗方式。
+//
+// 比例必须很克制：汉字笔画密集，描边过大会让笔画彼此粘连成一团黑块。
+// 实测 130px 字号下：
+//   0.008 → 1.0px 描边（轻微，明显可辨）
+//   0.018 → 2.3px 描边（已接近粘连）
+//   0.030 → 3.9px 描边（糊成黑块，不可读）
+// 因此最大值控制在 0.018。
+const THICKNESS_STROKE_RATIO = {
+  1: 0,       // 瘦金纤细：不加粗，保持字体原始笔画
+  2: 0.004,   // 清秀挺拔：约 0.5px
+  3: 0.008,   // 骨肉停匀：约 1.0px
+  4: 0.013,   // 丰润饱满：约 1.7px
+  5: 0.018,   // 重墨苍劲：约 2.3px（再大就粘连了）
+};
+
+// 墨影强度随粗细增强，让重墨更有分量感
+const THICKNESS_SHADOW_BLUR = {
+  1: 2.0,
+  2: 2.5,
+  3: 3.0,
+  4: 3.5,
+  5: 4.0,
+};
+
 // 用于测量字体标准墨迹比例的参考字（笔画饱满、结构方正，最接近中文字体的设计基准）
 const REF_CHARS = ['国', '田', '日'];
 
@@ -98,6 +124,8 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   const styleId = o.styleId || 'zhimangxing';
   const cfg = STYLES[styleId] || STYLES[zhimangxing];
   const ink = o.ink || '#191716';
+  // 笔锋粗细 1~5（页面滑块传入）；缺省按 1 级最细处理
+  const thickness = Math.min(5, Math.max(1, Number(o.thickness) || 1));
   const useFamily = o.fontOverride || cfg.family;
   const total = chars.length;
   if (!total) return { placements: [], hasSwash: false, styleId: styleId };
@@ -214,9 +242,19 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   }
 
   // ---------- 9. 绘制 ----------
+  //
+  // 笔锋粗细（thickness 1~5）：字体是矢量字形，无法直接改笔画粗细，
+  // 用 strokeText 沿字形轮廓描边来加粗 —— 描边宽度按字号比例，
+  // 这样粗细调节在不同字号下视觉一致。
+  //
+  // 注意：描边是在填充之前画的，且用同一颜色，视觉上等同于笔画变粗。
+  const strokeRatio = THICKNESS_STROKE_RATIO[thickness] || 0;
+  const shadowBlur = THICKNESS_SHADOW_BLUR[thickness] || 2.5;
+
   ctx.save();
   try {
     ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
 
@@ -230,9 +268,19 @@ function renderSignature(ctx, chars, mediansMap, opts) {
         ctx.font = fontByFamily(Math.round(p.size), useFamily);
 
         ctx.shadowColor = 'rgba(50,36,20,.16)';
-        ctx.shadowBlur = 2.5;
+        ctx.shadowBlur = shadowBlur;
         ctx.shadowOffsetY = 1.2;
+
+        // 先描边加粗（描边会让字形外扩）
+        if (strokeRatio > 0) {
+          ctx.lineWidth = p.size * strokeRatio;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.strokeText(p.ch, 0, 0);
+        }
+        // 再填充保证内部实心
         ctx.fillText(p.ch, 0, 0);
+
         ctx.shadowColor = 'transparent';
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
