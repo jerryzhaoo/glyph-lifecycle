@@ -1,6 +1,7 @@
 const { parsePath, tracePath, samplePath, pointAt } = require('../../utils/path');
 const { SIGNATURE_STYLES, PAPER_THEMES } = require('../../utils/nameData');
-const { loadHanziStrokeData } = require('../../utils/hanziStrokeLoader');
+const { loadHanziStrokeData, getSyncHanziStrokeData } = require('../../utils/hanziStrokeLoader');
+const { renderCursive } = require('../../utils/cursiveRenderer');
 const { iconsFor } = require('../../utils/icons');
 const IC = { goldlt: iconsFor('#E5B869'), cream: iconsFor('#FAF6EE'), red: iconsFor('#C83C23') };
 
@@ -226,19 +227,26 @@ Component({
       });
 
       // 预取每字笔顺 medians
+      // 笔顺数据已本地内嵌（strokeData），同步可得，无需等待，首帧即可带连笔
       this._medians = {};
+      const self = this;
       chars.forEach((c) => {
+        const sync = getSyncHanziStrokeData(c);
+        if (sync && sync.medians) {
+          self._medians[c] = sync.medians;
+          return;
+        }
+        // 兜底：若同步取不到再走异步（理论不会发生）
         loadHanziStrokeData(c).then((data) => {
           if (data && data.medians) {
-            this._medians[c] = data.medians;
-            if (this.data.viewMode === 'teaching') this.drawTeaching();
+            self._medians[c] = data.medians;
+            self.initCanvas();
           }
         });
       });
       this.initCanvas();
 
-      // 全局字体注入完成后用真实字形重绘（首帧先用系统字体兜底）
-      const self = this;
+      // 书法字体注入完成后重绘（首帧用系统字体兜底，字形稍后替换为书法字）
       const ready = (getApp().globalData || {}).fontsReady;
       if (ready && typeof ready.then === 'function') {
         ready.then(() => {
@@ -311,7 +319,7 @@ Component({
 
     drawMasterpiece() {
       const ctx = this._ctx;
-      if (!ctx || !this._placements || !this._flourish) return;
+      if (!ctx) return;
       const s = this._sx, sy = this._sy;
       ctx.save();
       ctx.scale(s, sy);
@@ -326,60 +334,37 @@ Component({
       ctx.fill();
       ctx.globalAlpha = 1;
 
-      // 成品字
-      this._placements.forEach((pl, idx) => {
-        ctx.save();
-        ctx.translate(pl.cx, pl.cy);
-        ctx.rotate((pl.rotateDeg * Math.PI) / 180);
-        ctx.transform(1, 0, Math.tan((pl.slantXDeg * Math.PI) / 180), 1, 0, 0);
-        ctx.scale(pl.scaleX, pl.scaleY);
-        ctx.fillStyle = ink;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const strokeW =
-          this.data.styleId === 'shoujin'
-            ? (this.data.strokeThickness - 0.5) * 0.18
-            : idx === 0
-            ? (this.data.strokeThickness - 0.4) * 0.45
-            : (this.data.strokeThickness - 0.4) * 0.25;
-        ctx.lineWidth = strokeW;
-        ctx.strokeStyle = ink;
-        ctx.font = this.fontStr(pl.fontSize);
-        // 墨影（对应 Web 版 drop-shadow）
-        ctx.shadowColor = 'rgba(60,40,20,.35)';
-        ctx.shadowBlur = 6;
-        ctx.shadowOffsetY = 3;
-        ctx.fillText(pl.char, 0, 0);
-        ctx.shadowColor = 'transparent';
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetY = 0;
-        if (strokeW > 0.05) ctx.strokeText(pl.char, 0, 0);
-        ctx.restore();
-      });
-
-      // 连笔主路径（变宽毛笔线条）
-      const f = this._flourish;
-      ctx.strokeStyle = ink;
-      this.strokeFlourish(ctx, f.mainCmds, f.strokeW);
-
-      // 飞白
-      if (f.feibaiCmds) {
-        ctx.save();
-        ctx.globalAlpha = 0.7;
-        ctx.setLineDash([16, 4, 8, 3]);
-        ctx.lineWidth = f.strokeW * 0.35;
-        tracePath(ctx, f.feibaiCmds);
-        ctx.stroke();
-        ctx.restore();
+      // ===== C2 连笔渲染：书法字体 + 真实笔顺连笔 =====
+      // 字形来自书法字体（清晰好看），连笔与收锋依据每字的真实笔顺端点和末笔走向计算
+      const self = this;
+      let stats = null;
+      try {
+        stats = renderCursive(
+          ctx,
+          this._chars,
+          this._medians || {},
+          function (ch, size) {
+            return self.fontStr(size, ch);
+          },
+          {
+            styleId: this.data.styleId,
+            ink: ink,
+            thickness: this.data.strokeThickness,
+          }
+        );
+      } catch (e) {
+        // 渲染失败时回退：至少把字画出来，不出现空白画布
+        stats = null;
+        this._fallbackDrawChars(ctx, ink);
       }
 
-      // 花鸟点点
-      if (this._flourish.id === undefined && this.data.styleId === 'huaniao') {
+      // 花鸟流派点缀
+      if (stats && this.data.styleId === 'huaniao') {
         ctx.fillStyle = '#C83C23';
-        [[296, 92, 4.2], [306, 84, 2.8], [286, 83, 2.4]].forEach(([x, y, r]) => {
-          ctx.globalAlpha = 0.8;
+        [[296, 92, 3.2], [306, 84, 2.2], [286, 83, 1.8]].forEach(function (t) {
+          ctx.globalAlpha = 0.75;
           ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.arc(t[0], t[1], t[2], 0, Math.PI * 2);
           ctx.fill();
         });
         ctx.globalAlpha = 1;
@@ -388,6 +373,20 @@ Component({
       // 防伪水印：画在 canvas 内，防止用户截图盗用（导出高清图走另一个画布，无水印）
       this.drawWatermark(ctx, this.data.paperId === 'xuanhei');
       ctx.restore();
+    },
+
+    // 渲染失败兜底：用字体逐字画出
+    _fallbackDrawChars(ctx, ink) {
+      const chars = this._chars || [];
+      const total = chars.length || 1;
+      const size = Math.min((W - 40) / total, H * 0.62);
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      chars.forEach((ch, i) => {
+        ctx.font = this.fontStr(Math.round(size), ch);
+        ctx.fillText(ch, 20 + (W - 40) * ((i + 0.5) / total), H / 2);
+      });
     },
 
     // 斜向平铺水印，密度比 Web 版略高
