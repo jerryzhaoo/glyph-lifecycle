@@ -6,11 +6,14 @@
 // 体积：3 套书法字体共 953 KB（原始 14 MB，压缩 93%）
 // 注意：family 必须是无空格 ASCII，微信 Canvas 2D 对带空格族名匹配不稳定
 
-// 按需 require，避免一次性解码全部字体（每个 base64 都会占内存）
-// 只保留艺术签主字体 LiuJianMaoCao（柳建毛草），其余三套书法字体已移除
-// 原因：体积预算紧张（主包 2MB），且柳建毛草的签名特征明显强于普通书法字体
+// 字体数据必须用**顶层 require**：
+// 微信小程序的依赖分析是静态的，写在函数体里的 require 可能不被打包，
+// 会在运行时抛 "Cannot find module" 导致艺术签画布整块空白（踩过这个坑）。
+const FONT_LIUJIANMAOCAO = require('./fontData/LiuJianMaoCao.js');
+
+// 已注册的字体族 → 字体数据（base64 Data URL）
 const FONT_SOURCES = {
-  LiuJianMaoCao: () => require('./fontData/LiuJianMaoCao.js'),
+  LiuJianMaoCao: FONT_LIUJIANMAOCAO,
 };
 
 // 字体栈：艺术签统一用柳建毛草；系统字体作为兜底
@@ -59,31 +62,35 @@ function ensureFont(fontClass) {
   if (!family) return Promise.resolve(true); // 系统字体
   if (loaded[family]) return Promise.resolve(loaded[family] === 'ok');
 
-  const getter = FONT_SOURCES[family];
-  if (!getter) return Promise.resolve(false);
+  const source = FONT_SOURCES[family];
+  if (!source) return Promise.resolve(false);
 
   return new Promise((resolve) => {
-    let source;
-    try {
-      source = getter();
-    } catch (e) {
+    // 超时保护：某些机型 loadFontFace 可能既不 success 也不 fail，
+    // 不加超时会让 fontsReady 永远 pending，导致画布一直空白
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
       loaded[family] = 'fail';
       resolve(false);
-      return;
-    }
+    }, 8000);
+
+    const settle = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      loaded[family] = ok ? 'ok' : 'fail';
+      resolve(ok);
+    };
+
     wx.loadFontFace({
       global: true,
       scopes: ['webview', 'native'],
       family: family,
       source: 'url("' + source + '")',
-      success: () => {
-        loaded[family] = 'ok';
-        resolve(true);
-      },
-      fail: () => {
-        loaded[family] = 'fail';
-        resolve(false);
-      },
+      success: () => settle(true),
+      fail: () => settle(false),
     });
   });
 }

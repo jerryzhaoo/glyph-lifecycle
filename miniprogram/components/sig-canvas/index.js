@@ -320,58 +320,75 @@ Component({
     drawMasterpiece() {
       const ctx = this._ctx;
       if (!ctx) return;
-      const s = this._sx, sy = this._sy;
+      const s = this._sx || 1, sy = this._sy || 1;
       ctx.save();
-      ctx.scale(s, sy);
-      ctx.clearRect(0, 0, W, H);
-      const ink = this.inkHex();
-
-      // 底部淡墨晕
-      ctx.globalAlpha = this.data.paperId === 'xuanhei' ? 0.06 : 0.035;
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.ellipse(165, 84, 105, 36, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      // ===== 艺术签渲染：按流派配方（每个流派笔法不同） =====
-      // 字形来自书法字体；连笔/收尾/装饰由 signatureRecipes 按流派决定
-      const self = this;
-      let stats = null;
       try {
-        stats = renderSignature(
-          ctx,
-          this._chars,
-          this._medians || {},
-          function (ch, size) {
-            return self.fontStr(size, ch);
-          },
-          {
-            styleId: this.data.styleId,
-            ink: ink,
-            thickness: this.data.strokeThickness,
-          }
-        );
-      } catch (e) {
-        stats = null;
-        this._fallbackDrawChars(ctx, ink);
-      }
+        ctx.scale(s, sy);
+        ctx.clearRect(0, 0, W, H);
+        const ink = this.inkHex();
 
-      // 花鸟流派点缀
-      if (stats && this.data.styleId === 'huaniao') {
-        ctx.fillStyle = '#C83C23';
-        [[296, 92, 3.2], [306, 84, 2.2], [286, 83, 1.8]].forEach(function (t) {
-          ctx.globalAlpha = 0.75;
-          ctx.beginPath();
-          ctx.arc(t[0], t[1], t[2], 0, Math.PI * 2);
-          ctx.fill();
-        });
+        // 底部淡墨晕
+        ctx.globalAlpha = this.data.paperId === 'xuanhei' ? 0.06 : 0.035;
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.ellipse(165, 84, 105, 36, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.globalAlpha = 1;
-      }
 
-      // 防伪水印：画在 canvas 内，防止用户截图盗用（导出高清图走另一个画布，无水印）
-      this.drawWatermark(ctx, this.data.paperId === 'xuanhei');
-      ctx.restore();
+        // ===== 艺术签渲染：签名风格字体 + 签名式几何排版 =====
+        const self = this;
+        let stats = null;
+        try {
+          stats = renderSignature(
+            ctx,
+            this._chars || [],
+            this._medians || {},
+            function (ch, size) {
+              return self.fontStr(size, ch);
+            },
+            {
+              styleId: this.data.styleId,
+              ink: ink,
+              thickness: this.data.strokeThickness,
+            }
+          );
+        } catch (e) {
+          // 渲染异常时兜底：直接用系统字体把字画出来，绝不留白屏
+          ctx.save();
+          try {
+            this._fallbackDrawChars(ctx, ink);
+          } catch (e2) {
+            // 最后兜底：至少画一个占位提示
+            ctx.fillStyle = '#A8A29E';
+            ctx.font = '14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('签名预览生成失败，请重试', W / 2, H / 2);
+          } finally {
+            ctx.restore();
+          }
+          stats = null;
+        }
+
+        // 花鸟流派点缀
+        if (stats && this.data.styleId === 'huaniao') {
+          ctx.save();
+          ctx.fillStyle = '#C83C23';
+          const dots = [[296, 92, 3.2], [306, 84, 2.2], [286, 83, 1.8]];
+          for (let i = 0; i < dots.length; i++) {
+            ctx.globalAlpha = 0.75;
+            ctx.beginPath();
+            ctx.arc(dots[i][0], dots[i][1], dots[i][2], 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 防伪水印
+        this.drawWatermark(ctx, this.data.paperId === 'xuanhei');
+      } finally {
+        ctx.restore();
+      }
     },
 
     // 渲染失败兜底：用字体逐字画出

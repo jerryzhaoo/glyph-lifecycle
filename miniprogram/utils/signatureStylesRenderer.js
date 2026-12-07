@@ -95,35 +95,43 @@ function renderSignature(ctx, chars, mediansMap, fontOfChar, opts) {
   }
 
   // ---------- 3. 画字（应用签名式变换） ----------
+  // 注意：transform 会累积到当前矩阵，每个字必须 save/restore 成对出现
   ctx.save();
-  ctx.fillStyle = ink;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  try {
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
 
-  placements.forEach((p) => {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    // 签名式变换矩阵：先横拉纵压，再倾斜
-    // transform(a, b, c, d, e, f):
-    //   x' = a*x + c*y + e
-    //   y' = b*x + d*y + f
-    const a = cfg.scaleX;
-    const d = cfg.scaleY;
-    const cVal = Math.tan((cfg.slant * Math.PI) / 180); // 水平倾斜
-    ctx.transform(a, 0, cVal, d, 0, 0);
+    placements.forEach((p) => {
+      ctx.save();
+      try {
+        ctx.translate(p.x, p.y);
+        // 签名式变换矩阵：先横拉纵压，再倾斜
+        // transform(a, b, c, d, e, f):
+        //   x' = a*x + c*y + e
+        //   y' = b*x + d*y + f
+        const a = cfg.scaleX;
+        const d = cfg.scaleY;
+        const cVal = Math.tan((cfg.slant * Math.PI) / 180); // 水平倾斜
+        ctx.transform(a, 0, cVal, d, 0, 0);
 
-    ctx.font = fontOfChar(p.ch, Math.round(p.size));
-    // 墨影
-    ctx.shadowColor = 'rgba(50,36,20,.22)';
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetY = 1.5;
-    ctx.fillText(p.ch, 0, 0);
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
+        ctx.font = fontOfChar(p.ch, Math.round(p.size));
+        // 墨影
+        ctx.shadowColor = 'rgba(50,36,20,.22)';
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetY = 1.5;
+        ctx.fillText(p.ch, 0, 0);
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      } finally {
+        // 必须恢复：否则 transform 会累积到后续所有绘制
+        ctx.restore();
+      }
+    });
+  } finally {
     ctx.restore();
-  });
-  ctx.restore();
+  }
 
   // ---------- 4. 甩尾（签名标志性长横） ----------
   let hasSwash = false;
