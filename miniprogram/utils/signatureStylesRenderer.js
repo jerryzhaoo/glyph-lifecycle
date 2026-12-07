@@ -186,8 +186,14 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   //   0.78 是实测「字够大但不压标签/印章」的值
   const TH = contentH * 0.78;
 
+  // 视觉倍率：补偿各字体字面率差异
+  //   字面率低（演示夏行楷 0.792）→ visualScale > 1 放大
+  //   字面率高（鸿雷拙书 ~0.95）  → visualScale < 1 缩小
+  // 这样即使墨迹高比相同，不同字体的「视觉分量」也能一致。
+  const vScale = cfg.visualScale || 1.0;
+
   // 由统一字高反推字号（各字体不同，但视觉高相同）
-  let size = TH / Math.max(refInk, 0.1);
+  let size = (TH * vScale) / Math.max(refInk, 0.1);
 
   // dY 固定 1.0：字高已统一，无需纵向拉伸，保持字形原比例
   const dY = 1.0;
