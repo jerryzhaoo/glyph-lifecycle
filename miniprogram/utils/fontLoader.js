@@ -23,6 +23,9 @@ const FONTS = {
 };
 
 const loaded = {};
+// 记录每款字体是用哪条路线加载成功的（'dataurl' | 'localfile' | 'fail'）
+// 用于诊断：真机上到底哪条路可用
+const loadedHow = {};
 const loading = {};
 
 // base64 → ArrayBuffer（小程序不保证有全局 atob）
@@ -77,44 +80,59 @@ function loadFont(family) {
 
   const p = new Promise((resolve) => {
     let settled = false;
-    const done = function (ok) {
+    const done = function (ok, how) {
       if (settled) return;
       settled = true;
       loaded[family] = ok ? 'ok' : 'fail';
+      loadedHow[family] = how || '';
       resolve(ok);
     };
 
-    const timer = setTimeout(function () { done(false); }, 12000);
-    const finish = function (ok) {
+    const timer = setTimeout(function () { done(false, 'timeout'); }, 12000);
+    const finish = function (ok, how) {
       clearTimeout(timer);
-      done(ok);
+      done(ok, how);
     };
 
-    const tryDataUrl = function () {
-      wx.loadFontFace({
-        global: true,
-        scopes: ['webview', 'native'],
-        family: family,
-        source: 'url("' + data + '")',
-        success: function () { finish(true); },
-        fail: function () { finish(false); },
-      });
+    // ---------- 双路并发：本地文件 + Data URL ----------
+    //
+    // 之前是「先本地文件，失败才 Data URL」，但只要本地那路既不 success 也不 fail，
+    // 就会一直等到超时，Data URL 那条永远没机会。
+    // 现在两路同时发起，谁先成功算谁。wx.loadFontFace 对同一 family 重复调用
+    // 是幂等的（后一次会覆盖），所以并发是安全的。
+    let pending = 2;
+
+    const onFail = function (how) {
+      pending--;
+      if (pending === 0 && !settled) {
+        finish(false, how + ' 均失败');
+      }
     };
 
-    const path = writeTempFile(family, data);
-    if (!path) {
-      tryDataUrl();
-      return;
-    }
-
+    // 路线 1：Data URL（最简单、不涉及文件系统权限）
     wx.loadFontFace({
       global: true,
       scopes: ['webview', 'native'],
       family: family,
-      source: 'url("' + path + '")',
-      success: function () { finish(true); },
-      fail: function () { tryDataUrl(); },
+      source: 'url("' + data + '")',
+      success: function () { finish(true, 'dataurl'); },
+      fail: function () { onFail('dataurl'); },
     });
+
+    // 路线 2：本地文件（绕开大数据传输）
+    const path = writeTempFile(family, data);
+    if (path) {
+      wx.loadFontFace({
+        global: true,
+        scopes: ['webview', 'native'],
+        family: family,
+        source: 'url("' + path + '")',
+        success: function () { finish(true, 'localfile'); },
+        fail: function () { onFail('localfile'); },
+      });
+    } else {
+      pending--;
+    }
   });
 
   loading[family] = p;
@@ -145,4 +163,5 @@ module.exports = {
   b64ToBuffer,
   FONTS,
   loaded,
+  loadedHow,
 };

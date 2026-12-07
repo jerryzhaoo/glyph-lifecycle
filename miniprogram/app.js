@@ -30,9 +30,19 @@ const savedNameItems = wx.getStorageSync('savedNameItems') || [];
 
 App({
   onLaunch() {
-    // 6 款艺术签字体全部内嵌主包（279-297 字子集，合计 1372 KB），启动时全部预加载。
-    // 加载方式是 base64 → 本地临时文件 → loadFontFace，绕开 Data URL 传输截断。
-    this.globalData.fontsReady = fontLoader.loadAllFonts();
+    // 3 款签名字体全部内嵌主包（578 字子集，合计 508 KB），启动时全部预加载。
+    // 加载采用双路并发：Data URL 与本地临时文件同时尝试，谁先成功用谁。
+    const self = this;
+    this.globalData.fontsReady = fontLoader.loadAllFonts().then(function () {
+      // 打印每款字体最终用哪条路加载成功，方便真机排查
+      const how = fontLoader.loadedHow || {};
+      const detail = Object.keys(fontLoader.FONTS).map(function (f) {
+        return f + '=' + (how[f] || '未加载');
+      });
+      console.log('[艺术签] 字体加载结果:', detail.join('  '));
+      self.globalData.fontsHow = how;
+      return how;
+    });
   },
   globalData: {
     surname: '林',
