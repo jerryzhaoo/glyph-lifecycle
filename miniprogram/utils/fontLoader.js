@@ -12,9 +12,9 @@
 //        表现为静默失败：既不 success 也不 fail）
 //   3. 本地文件失败时回退 Data URL
 
-const FONT_JINGDIANSIGN = require('./fontData/JingDianSign.js');
-const FONT_WENROU = require('./fontData/WenRou.js');
-const FONT_AMEI = require('./fontData/AMei.js');
+const FONT_JINGDIANSIGN = require('./font_JingDianSign.js');
+const FONT_WENROU = require('./font_WenRou.js');
+const FONT_AMEI = require('./font_AMei.js');
 
 const FONTS = {
   JingDianSign: FONT_JINGDIANSIGN,
