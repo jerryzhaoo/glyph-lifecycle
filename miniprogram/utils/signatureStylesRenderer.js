@@ -162,40 +162,59 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   // 高度留白：上方要避开「字生字灭」标签，右侧要避开右下角印章
   const usableH2 = H - padY * 2 - 10;
 
-  // 内容区留白：字不要顶满整个画布，四周留出呼吸空间
-  //   0.82 是实测比较舒服的比例 —— 之前的 1.00 让字压到标签和印章
-  const CONTENT_SCALE = 0.82;
+  // 内容区留白：字不要顶满整个画布
+  const CONTENT_SCALE = 0.88;
   const contentW = usableW * CONTENT_SCALE;
   const contentH = usableH2 * CONTENT_SCALE;
 
-  // (a) 宽度约束
+  // ---------- 3. 统一字高：4 款字体渲染出完全相同的字高 ----------
+  //
+  // 难点：不同字体的「字形比例」差异很大。
+  //   芝麻行      墨迹高比 0.86，字宽比 0.92（方正）
+  //   柳尖毛草    墨迹高比 0.94，字宽比 1.02（稍宽）
+  //   演示夏行楷  墨迹高比 0.79，字宽比 1.20（宽扁）
+  //
+  // 之前错在：targetInkH 是**逐字体按宽度约束算出来的**，
+  // 于是每款字体的目标字高都不同（120 / 115 / 86），根本没统一。
+  //
+  // 正确做法：目标字高用**全局常量**（画布可用的固定比例），
+  //   size = TH / refInk     ← 各字体字号不同，但字高完全相同
+  // 若某款字体因此超宽，用 horizontalShrink 横向压缩（只压宽不压高，
+  // 视觉高度仍是 TH），而不是缩小字号 —— 缩小字号就会变小，破坏统一。
+
+  // 全局目标墨迹字高：固定占内容区高度的比例
+  //   0.78 是实测「字够大但不压标签/印章」的值
+  const TH = contentH * 0.78;
+
+  // 由统一字高反推字号（各字体不同，但视觉高相同）
+  let size = TH / Math.max(refInk, 0.1);
+
+  // dY 固定 1.0：字高已统一，无需纵向拉伸，保持字形原比例
+  const dY = 1.0;
+
+  // 宽度约束兜底：算出实际需要的总宽，超宽则横向压缩
+  // （只缩横向，不缩字号，所以字高不受影响）
   let sumWUnits = 0;
   for (let k = 0; k < total; k++) {
     sumWUnits += wRatios[k] * (cfg.scaleX || 1);
   }
   const gapFactor = (cfg.gap || 0) * (sumWUnits / total) * (total - 1);
-  const sizeByWidth = contentW / Math.max(sumWUnits + gapFactor + total * shearAbs * 0.8, 0.1);
+  const needW = size * (sumWUnits + gapFactor + total * shearAbs * 0.8);
 
-  // (b) 高度约束
-  const sizeByHeight = contentH / Math.max(refInk, 0.1);
-
-  // (c) 取较小值 —— 这样字一定装得下，且不会被拉伸
-  let size = Math.min(sizeByWidth, sizeByHeight);
-
-  // (d) dY 只在字体墨迹特别瘦时做轻微补偿（最多 1.2 倍），保持字形自然
-  const naturalH = size * refInk;
-  let dY = 1.0;
-  if (naturalH < contentH * 0.72) {
-    // 字偏小 → 轻微纵向补充，但不追求填满
-    dY = Math.min(1.2, (contentH * 0.72) / Math.max(naturalH, 0.1));
+  // horizontalShrink: 1.0 表示不压缩；<1 表示横向压缩
+  let hShrink = 1.0;
+  if (needW > contentW) {
+    hShrink = contentW / needW;
+    // 最多压到 0.72，再小字形会明显变窄
+    if (hShrink < 0.72) hShrink = 0.72;
   }
-  if (dY < 1.0) dY = 1.0;
 
-  // ---------- 4. 逐字宽度与总宽 ----------
+  // ---------- 4. 逐字宽度与总宽（应用横向压缩系数） ----------
+  const effScaleX = (cfg.scaleX || 1) * hShrink;
   const charW = [];
   let totalW = 0;
   for (let k = 0; k < total; k++) {
-    const w = size * wRatios[k] * (cfg.scaleX || 1) + size * refInk * dY * shearAbs;
+    const w = size * wRatios[k] * effScaleX + size * refInk * dY * shearAbs * hShrink;
     charW.push(w);
     totalW += w;
   }
@@ -203,13 +222,8 @@ function renderSignature(ctx, chars, mediansMap, opts) {
   const gapPx = (cfg.gap || 0) * avgW;
   totalW += gapPx * (total - 1);
 
-  // ---------- 5. 若仍超宽，等比缩小（不动 dY，避免变形） ----------
-  if (totalW > usableW) {
-    const k = usableW / totalW;
-    size *= k;
-    for (let m = 0; m < total; m++) charW[m] *= k;
-    totalW *= k;
-  }
+  // 注意：这里不再做「缩小字号」的兜底 —— 那会让字变小，破坏跨字体统一。
+  // 宽度问题已由 hShrink（只压横向）解决。
 
   // ---------- 8. 统一基线排布 ----------
   const startX = padX + (usableW - totalW) / 2;
@@ -253,7 +267,7 @@ function renderSignature(ctx, chars, mediansMap, opts) {
       try {
         ctx.translate(p.x, p.baselineY);
         // 横拉 + 统一倾斜 + 高度补偿
-        ctx.transform(cfg.scaleX || 1, 0, Math.tan(slantRad), p.d, 0, 0);
+        ctx.transform(effScaleX, 0, Math.tan(slantRad) * hShrink, p.d, 0, 0);
         ctx.font = fontByFamily(Math.round(p.size), useFamily);
 
         ctx.shadowColor = 'rgba(50,36,20,.16)';
