@@ -41,8 +41,9 @@ function loadFont(family) {
   const path = '../subpackages/' + meta.pkg + '/fonts/' + family + '.js';
 
   const p = new Promise((resolve) => {
-    // require.async：跨分包异步加载，微信 2.11.2+ 支持
+    // require.async：跨分包异步加载，微信 2.11.2+ 支持（不需要增强编译）
     if (typeof require.async !== 'function') {
+      console.error('[fontLoader] require.async 不可用，基础库版本过低或编译模式不支持');
       loaded[family] = 'fail';
       resolve(false);
       return;
@@ -52,18 +53,22 @@ function loadFont(family) {
       .then((mod) => {
         const source = mod && (mod.default || mod);
         if (!source || typeof source !== 'string') {
+          console.error('[fontLoader] 字体数据为空:', family, typeof source);
           loaded[family] = 'fail';
           resolve(false);
           return;
         }
+        console.log('[fontLoader] 字体数据已加载:', family, Math.round(source.length / 1024) + 'KB');
+
         // 超时保护：某些机型 loadFontFace 可能既不 success 也不 fail
         let done = false;
         const timer = setTimeout(() => {
           if (done) return;
           done = true;
+          console.error('[fontLoader] loadFontFace 超时:', family);
           loaded[family] = 'fail';
           resolve(false);
-        }, 10000);
+        }, 15000);
 
         wx.loadFontFace({
           global: true,
@@ -74,19 +79,22 @@ function loadFont(family) {
             if (done) return;
             done = true;
             clearTimeout(timer);
+            console.log('[fontLoader] 字体注册成功:', family);
             loaded[family] = 'ok';
             resolve(true);
           },
-          fail: () => {
+          fail: (err) => {
             if (done) return;
             done = true;
             clearTimeout(timer);
+            console.error('[fontLoader] loadFontFace 失败:', family, JSON.stringify(err), '数据大小', Math.round(source.length / 1024) + 'KB');
             loaded[family] = 'fail';
             resolve(false);
           },
         });
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error('[fontLoader] require.async 失败:', family, path, JSON.stringify(err));
         loaded[family] = 'fail';
         resolve(false);
       });
