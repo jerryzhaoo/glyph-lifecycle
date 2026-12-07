@@ -343,9 +343,6 @@ Component({
             ctx,
             this._chars || [],
             this._medians || {},
-            function (ch, size) {
-              return self.fontStr(size, ch);
-            },
             {
               styleId: this.data.styleId,
               ink: ink,

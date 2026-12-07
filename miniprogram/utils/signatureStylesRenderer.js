@@ -9,7 +9,11 @@
 //
 // Canvas 2D 的 ctx.transform 支持完整 6 参数矩阵，所以非等比缩放和斜切都能做。
 
-const { SIGNATURE_STYLES, W, H } = require('./signatureStyles');
+const { STYLES, FONT_FAMILIES } = require('./signatureStyles');
+const { fontByFamily } = require('./fonts');
+
+const W = 340;
+const H = 165;
 
 // 绘制变宽笔画（甩尾用）：起笔粗 → 收笔尖
 function paintTaperedLine(ctx, pts, baseW) {
@@ -38,12 +42,11 @@ function paintTaperedLine(ctx, pts, baseW) {
 
 // 主渲染
 // chars: 字符数组
-// fontOfChar: (char, size) => fontString
 // opts: { styleId, ink, thickness }
-function renderSignature(ctx, chars, mediansMap, fontOfChar, opts) {
+function renderSignature(ctx, chars, mediansMap, opts) {
   const o = opts || {};
   const styleId = o.styleId || 'yibi';
-  const cfg = SIGNATURE_STYLES[styleId] || SIGNATURE_STYLES.yibi;
+  const cfg = STYLES[styleId] || STYLES.yibi;
   const ink = o.ink || '#191716';
   const thickness = o.thickness || 1;
   const total = chars.length;
@@ -115,7 +118,7 @@ function renderSignature(ctx, chars, mediansMap, fontOfChar, opts) {
         const cVal = Math.tan((cfg.slant * Math.PI) / 180); // 水平倾斜
         ctx.transform(a, 0, cVal, d, 0, 0);
 
-        ctx.font = fontOfChar(p.ch, Math.round(p.size));
+        ctx.font = fontByFamily(Math.round(p.size), cfg.family, p.ch);
         // 墨影
         ctx.shadowColor = 'rgba(50,36,20,.22)';
         ctx.shadowBlur = 3;
@@ -165,4 +168,4 @@ function renderSignature(ctx, chars, mediansMap, fontOfChar, opts) {
   return { placements, hasSwash, styleId };
 }
 
-module.exports = { renderSignature, paintTaperedLine, SIGNATURE_STYLES, W, H };
+module.exports = { renderSignature, paintTaperedLine, STYLES, FONT_FAMILIES, W, H };
