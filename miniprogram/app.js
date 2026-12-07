@@ -16,7 +16,7 @@ if (typeof globalThis.fetch !== 'function') {
   };
 }
 
-const { loadAllFonts } = require('./utils/fonts');
+const fontLoader = require('./utils/fontLoader');
 
 // 全局共享状态（跨 tab 页面）
 const savedSignatures = wx.getStorageSync('savedSignatures') || [
@@ -30,9 +30,10 @@ const savedNameItems = wx.getStorageSync('savedNameItems') || [];
 
 App({
   onLaunch() {
-    // 全局注入 3 套书法字体（本地内嵌 base64 Data URL，零网络依赖）
-    // 页面/画布通过 globalData.fontsReady 这个 Promise 等待加载完成
-    this.globalData.fontsReady = loadAllFonts();
+    // 艺术签字体分装在 5 个分包里（19 款，共 8.4MB），按需加载。
+    // 这里先加载第一个包的字体（sig-a：榜书 + 佛系体），
+    // 保证首页展台首帧就能用真实字体渲染；其余在进入艺术签页时加载。
+    this.globalData.fontsReady = fontLoader.preloadPackage('sig-a');
   },
   globalData: {
     surname: '林',

@@ -25,6 +25,43 @@
       { "pagePath": "pages/collection/collection", "text": "雅集名册" }
     ]
   },
+  "subPackages": [
+    {
+      "root": "subpackages/sig-a",
+      "name": "sig-a",
+      "pages": []
+    },
+    {
+      "root": "subpackages/sig-b",
+      "name": "sig-b",
+      "pages": []
+    },
+    {
+      "root": "subpackages/sig-c",
+      "name": "sig-c",
+      "pages": []
+    },
+    {
+      "root": "subpackages/sig-d",
+      "name": "sig-d",
+      "pages": []
+    },
+    {
+      "root": "subpackages/sig-e",
+      "name": "sig-e",
+      "pages": []
+    }
+  ],
+  "preloadRule": {
+    "pages/signature/signature": {
+      "network": "all",
+      "packages": ["sig-a", "sig-b", "sig-c", "sig-d", "sig-e"]
+    },
+    "pages/home/home": {
+      "network": "wifi",
+      "packages": ["sig-a"]
+    }
+  },
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents"
 }

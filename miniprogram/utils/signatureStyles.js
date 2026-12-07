@@ -1,26 +1,46 @@
-// ==================== 艺术签流派配方（8 流派 / 5 字体） ====================
+// ==================== 艺术签流派配方（19 款字体全量预览版） ====================
 //
-// 核心原则：**风格差异主要来自字体本身，几何参数做二次区分**
+// 目的：把已下载的 19 款免费商用艺术字体全部接进小程序，供真机预览挑选。
 //
-// 之前的设计错误：8 个流派共用一个字体（柳建毛草），只改 scaleX/scaleY/slant，
-// 结果四个签名几乎一模一样——几何变换无法改变字形。
+// 设计：
+//   - 8 个「流派」保留，但每款字体都被分配到一个流派
+//   - 同时提供一个「字体列表」模式，可以直接切换 19 款字体看效果
+//   - 上线前需要精简（19 款字体 8.4MB，虽然分包能承载，但加载慢）
 //
-// 体积约束：主包 2MB 上限。7 款字体 = 1703KB 会超限（含笔顺 331KB + 代码），
-// 因此精选 5 款字形差异最大的字体（1075→1398KB 区间），
-// 剩下 3 个流派复用字体 + 采用反差极大的几何参数来区分。
-//
-// 字体类型覆盖：
-//   毛草（LiuJianMaoCao）  → 连笔潇洒，签名感最强
-//   草书（LongCang）       → 狂放凌厉
-//   行书（ZhiMangXing）    → 流畅秀逸
-//   细宋（ZCOOLXiaoWei）   → 清瘦挺拔
-//   楷书（MaShanZheng）    → 端正圆润
+// 字体体积分布：分包 a-e 各 1.4~1.9MB
 
+const W = 340;
+const H = 165;
+
+// 19 款字体：family → 显示信息（与 fontIndex 一致）
+const FONT_LIST = [
+  { family: 'FotoBangShu', cn: '仓耳周珂正大榜书', desc: '榜书·粗壮有锋芒', pkg: 'sig-a' },
+  { family: 'YSFoXi', cn: '演示佛系体', desc: '古拙·禅意', pkg: 'sig-a' },
+  { family: 'YSQiuHong', cn: '演示秋鸿楷', desc: '楷书·疏朗', pkg: 'sig-b' },
+  { family: 'YSYouRan', cn: '演示悠然小楷', desc: '小楷·清雅闲适', pkg: 'sig-b' },
+  { family: 'HLXingShu', cn: '鸿雷行书简体', desc: '行书·流畅潇洒', pkg: 'sig-b' },
+  { family: 'YSXiaXing', cn: '演示夏行楷', desc: '行楷·灵动', pkg: 'sig-c' },
+  { family: 'YSChunFeng', cn: '演示春风楷', desc: '楷书·温润', pkg: 'sig-c' },
+  { family: 'YFFeiYun', cn: '云峰飞云体', desc: '飞白·狂放', pkg: 'sig-c' },
+  { family: 'XinHuo', cn: '中华薪火体', desc: '厚重有力', pkg: 'sig-d' },
+  { family: 'ShouShu', cn: '手书体', desc: '手写·随意自然', pkg: 'sig-d' },
+  { family: 'HLZhuoShu', cn: '鸿雷拙书简体', desc: '古拙手写', pkg: 'sig-d' },
+  { family: 'JiangXiZhuo', cn: '江西拙楷', desc: '楷书·古拙', pkg: 'sig-d' },
+  { family: 'AliDaoLi', cn: '阿里妈妈刀隶体', desc: '隶书·刀刻感', pkg: 'sig-d' },
+  { family: 'AliDongFang', cn: '阿里妈妈东方大楷', desc: '大楷·端庄厚重', pkg: 'sig-e' },
+  { family: 'YFHanChan', cn: '云峰寒蝉体', desc: '清瘦有锋', pkg: 'sig-e' },
+  { family: 'MuYao', cn: '沐瑶软笔手写体', desc: '软笔·圆润可爱', pkg: 'sig-e' },
+  { family: 'SanJiXing', cn: '三极行楷简体粗', desc: '行楷·厚重凌厉', pkg: 'sig-e' },
+  { family: 'FeiHuaSong', cn: '飞花宋体', desc: '宋体·清丽', pkg: 'sig-e' },
+  { family: 'HouZunSong', cn: '猴尊宋体', desc: '宋体·骨力', pkg: 'sig-e' },
+];
+
+// 8 个流派 → 各分配一款代表作字体 + 独立几何参数
+// （预览阶段：每个流派一款不同字体，保证差异明显）
 const STYLES = {
-  // 1. 御玺一笔签：一笔贯穿、龙尾回环
-  //    毛草 + 最紧字距 + 最大甩尾 → 一气呵成感
+  // 1. 御玺一笔签：气势磅礴
   yibi: {
-    family: 'LiuJianMaoCao',
+    family: 'FotoBangShu',
     scaleX: 1.62,
     scaleY: 0.80,
     slant: -19,
@@ -31,12 +51,9 @@ const STYLES = {
     swash: { len: 1.44, lift: 0.16, width: 0.0884, curve: 0.05 },
     note: '首字统摄 · 龙尾回环',
   },
-
-  // 2. 凌云剑锋签：苍劲挺拔、长剑收尾
-  //    草书 + 陡峭上升 + 细长甩尾 → 凌厉感
-  //    （压缩从 1.52 收到 1.42，避免字变形到不可辨认）
+  // 2. 凌云剑锋签：凌厉
   shangwu: {
-    family: 'LongCang',
+    family: 'SanJiXing',
     scaleX: 1.42,
     scaleY: 0.80,
     slant: -21,
@@ -47,11 +64,9 @@ const STYLES = {
     swash: { len: 1.69, lift: 0.22, width: 0.0714, curve: 0.02 },
     note: '18° 仰角 · 破空长剑',
   },
-
-  // 3. 兰亭行书签：行云流水、游丝映带
-  //    行书 + 温和参数 + 短甩尾 → 秀逸感
+  // 3. 兰亭行书签：秀逸
   xingkai: {
-    family: 'ZhiMangXing',
+    family: 'HLXingShu',
     scaleX: 1.36,
     scaleY: 0.86,
     slant: -14,
@@ -62,11 +77,9 @@ const STYLES = {
     swash: { len: 0.94, lift: 0.10, width: 0.0612, curve: 0.06 },
     note: '晋韵流风 · 清朗俊逸',
   },
-
-  // 4. 瘦金风骨签：清瘦挺拔、铁画银钩
-  //    细宋 + 最小压缩 + 宽字距 → 清瘦感（细宋本身就是瘦长字形）
+  // 4. 瘦金风骨签：清瘦
   shoujin: {
-    family: 'ZCOOLXiaoWei',
+    family: 'YFHanChan',
     scaleX: 1.26,
     scaleY: 0.88,
     slant: -12,
@@ -77,12 +90,9 @@ const STYLES = {
     swash: { len: 1.19, lift: 0.14, width: 0.051, curve: 0.03 },
     note: '铁画银钩 · 锋芒似剑',
   },
-
-  // 5. 惊鸿狂草签：九曲游龙、飞墨缠绕
-  //    复用草书但走向相反（上升改下沉、字距极致重叠、倾斜最大） → 与剑锋签明显区分
-  //    （压缩从 1.80/0.70 收到 1.62/0.76，保留狂草感但字仍可辨）
+  // 5. 惊鸿狂草签：狂放
   kuangcao: {
-    family: 'LongCang',
+    family: 'YFFeiYun',
     scaleX: 1.62,
     scaleY: 0.76,
     slant: -26,
@@ -93,12 +103,9 @@ const STYLES = {
     swash: { len: 1.60, lift: 0.26, width: 0.0986, curve: 0.12 },
     note: '九曲游龙 · 飞墨缠绕',
   },
-
-  // 6. 宋韵合文签：端庄典雅、疏朗有致
-  //    复用毛草但保守参数（几乎不压缩、正字距）→ 与一笔签形成"疏/密"对比
-  //    （字距从 +0.02 收回到 -0.10，正字距会让整体太散、不像签名）
+  // 6. 宋韵合文签：古雅
   shanshui: {
-    family: 'LiuJianMaoCao',
+    family: 'YSFoXi',
     scaleX: 1.34,
     scaleY: 0.88,
     slant: -12,
@@ -109,12 +116,9 @@ const STYLES = {
     swash: { len: 1.25, lift: 0.12, width: 0.0748, curve: 0.09 },
     note: '古印花押 · 远山云水',
   },
-
-  // 7. 簪花回鸾签：端正温婉、回环婉转
-  //    行书 + 正向字距 + 上扬甩尾 → 温婉感
-  //    （原用 MaShanZheng 楷书，但它是 354KB 最重的一款，为控体积改用行书）
+  // 7. 簪花回鸾签：温婉
   huaniao: {
-    family: 'ZhiMangXing',
+    family: 'ShouShu',
     scaleX: 1.42,
     scaleY: 0.84,
     slant: -16,
@@ -125,12 +129,9 @@ const STYLES = {
     swash: { len: 1.06, lift: 0.15, width: 0.0646, curve: 0.07 },
     note: '双翼回鸾 · 寒梅点缀',
   },
-
-  // 8. 金融防伪签：刚硬规整、密织凌厉
-  //    复用细宋但高压缩、强倾斜 → 与瘦金签形成"细瘦/压扁"对比
-  //    （压缩从 1.56/0.74 收到 1.46/0.80，保证字可辨）
+  // 8. 金融防伪签：规整凌厉
   fangwei: {
-    family: 'ZCOOLXiaoWei',
+    family: 'AliDaoLi',
     scaleX: 1.46,
     scaleY: 0.80,
     slant: -20,
@@ -143,12 +144,6 @@ const STYLES = {
   },
 };
 
-// 需要注册的字体族（去重）—— 5 款
-const FONT_FAMILIES = [];
-Object.keys(STYLES).forEach((k) => {
-  const f = STYLES[k].family;
-  if (FONT_FAMILIES.indexOf(f) < 0) FONT_FAMILIES.push(f);
-});
+const FONT_FAMILIES = FONT_LIST.map((x) => x.family);
 
-module.exports = { STYLES, FONT_FAMILIES };
-
+module.exports = { STYLES, FONT_LIST, FONT_FAMILIES, W, H };

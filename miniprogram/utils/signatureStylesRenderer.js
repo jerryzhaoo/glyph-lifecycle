@@ -10,7 +10,7 @@
 // Canvas 2D 的 ctx.transform 支持完整 6 参数矩阵，所以非等比缩放和斜切都能做。
 
 const { STYLES, FONT_FAMILIES } = require('./signatureStyles');
-const { fontByFamily } = require('./fonts');
+const { fontByFamily } = require('./fontLoader');
 
 const W = 340;
 const H = 165;
@@ -118,7 +118,7 @@ function renderSignature(ctx, chars, mediansMap, opts) {
         const cVal = Math.tan((cfg.slant * Math.PI) / 180); // 水平倾斜
         ctx.transform(a, 0, cVal, d, 0, 0);
 
-        ctx.font = fontByFamily(Math.round(p.size), cfg.family, p.ch);
+        ctx.font = fontByFamily(Math.round(p.size), cfg.family);
         // 墨影
         ctx.shadowColor = 'rgba(50,36,20,.22)';
         ctx.shadowBlur = 3;

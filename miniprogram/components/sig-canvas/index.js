@@ -2,6 +2,8 @@ const { parsePath, tracePath, samplePath, pointAt } = require('../../utils/path'
 const { SIGNATURE_STYLES, PAPER_THEMES } = require('../../utils/nameData');
 const { loadHanziStrokeData, getSyncHanziStrokeData } = require('../../utils/hanziStrokeLoader');
 const { renderSignature } = require('../../utils/signatureStylesRenderer');
+const { STYLES } = require('../../utils/signatureStyles');
+const fontLoader = require('../../utils/fontLoader');
 const { iconsFor } = require('../../utils/icons');
 const IC = { goldlt: iconsFor('#E5B869'), cream: iconsFor('#FAF6EE'), red: iconsFor('#C83C23') };
 
@@ -246,7 +248,17 @@ Component({
       });
       this.initCanvas();
 
-      // 书法字体注入完成后重绘（首帧用系统字体兜底，字形稍后替换为书法字）
+      // 加载当前流派所需的字体（分包按需加载），完成后重绘
+      // 19 款字体分装 5 个分包，加载单个字体约 200-800KB，需要等待
+      const styleCfg = STYLES[this.data.styleId] || STYLES.yibi;
+      const family = styleCfg && styleCfg.family;
+      if (family && !fontLoader.isReady(family)) {
+        fontLoader.loadFont(family).then(() => {
+          self.initCanvas();
+        });
+      }
+
+      // 全局 fontsReady（app.js 预加载的 sig-a 包）完成后也重绘一次
       const ready = (getApp().globalData || {}).fontsReady;
       if (ready && typeof ready.then === 'function') {
         ready.then(() => {
